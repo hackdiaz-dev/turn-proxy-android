@@ -67,6 +67,9 @@ class TrafficMeter(
         if (lastAt != 0L && dt in MIN_INTERVAL_MS..MAX_INTERVAL_MS) {
             rateRx = (rateRx + dRx * 1000.0 / dt) / 2
             rateTx = (rateTx + dTx * 1000.0 / dt) / 2
+            // При простое обрезаем бесконечный "хвост" EMA из единиц байт.
+            if (dRx == 0L && rateRx < IDLE_RATE_CUTOFF) rateRx = 0.0
+            if (dTx == 0L && rateTx < IDLE_RATE_CUTOFF) rateTx = 0.0
         } else {
             rateRx = 0.0
             rateTx = 0.0
@@ -113,5 +116,6 @@ class TrafficMeter(
         const val SHARE_MS = 5_000L
         const val MIN_INTERVAL_MS = 300L
         const val MAX_INTERVAL_MS = 2_500L
+        const val IDLE_RATE_CUTOFF = 16.0
     }
 }

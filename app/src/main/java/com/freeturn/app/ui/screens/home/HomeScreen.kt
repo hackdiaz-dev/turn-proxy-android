@@ -231,9 +231,17 @@ fun HomeScreen(
                             traffic = traffic,
                             ping = ping,
                             onPingClick = proxyViewModel::refreshPing,
+                            onPingOutside = {
+                                scope.launch {
+                                    snackbarHostState.currentSnackbarData?.dismiss()
+                                    snackbarHostState.showSnackbar(
+                                        context.getString(com.freeturn.app.R.string.ping_outside)
+                                    )
+                                }
+                            },
                             modifier = Modifier
-                                .heightIn(min = StatsCardMinHeight)
                                 .padding(top = Spacing.lg)
+                                .heightIn(min = StatsCardMinHeight)
                         )
                         if (clientConfig.wireGuardActive) {
                             SplitTunnelChip(
