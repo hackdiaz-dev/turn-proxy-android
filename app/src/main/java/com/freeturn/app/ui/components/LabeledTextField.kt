@@ -10,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.VisualTransformation
 
 /**
  * OutlinedTextField для простого поля-настройки: метка/плейсхолдер/подсказка из ресурсов,
@@ -30,7 +29,6 @@ fun LabeledTextField(
     readOnly: Boolean = false,
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
     trailingIcon: @Composable (() -> Unit)? = null
 ) {
     val supporting: @Composable (() -> Unit)? = when {
@@ -49,7 +47,6 @@ fun LabeledTextField(
         isError = isError,
         supportingText = supporting,
         keyboardOptions = keyboardOptions,
-        visualTransformation = visualTransformation,
         trailingIcon = trailingIcon
     )
 }

@@ -109,10 +109,16 @@ fun VkAuthWebViewDialog(
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val physical = findPhysicalNetwork(cm)
         if (physical != null) {
-            runCatching { cm.bindProcessToNetwork(physical) }
+            try {
+                cm.bindProcessToNetwork(physical)
+            } catch (_: Exception) {
+            }
         }
         onDispose {
-            runCatching { cm.bindProcessToNetwork(null) }
+            try {
+                cm.bindProcessToNetwork(null)
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -536,13 +542,14 @@ private fun applyChromeClientIdentity(settings: WebSettings) {
     }
 
     if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
-        runCatching {
+        try {
             WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet())
+        } catch (_: Exception) {
         }
     }
 
     if (existingMetadata != null) {
-        runCatching {
+        try {
             val (major, full) = extractChromeVersion(cleanUa) ?: ("146" to "146.0.0.0")
             val updatedBrands = existingMetadata.brandVersionList
                 .map { bv ->
@@ -583,6 +590,7 @@ private fun applyChromeClientIdentity(settings: WebSettings) {
                 val brands = updatedBrands.joinToString { "${it.brand}/${it.majorVersion}" }
                 Log.d(VK_LOG_TAG, "UA metadata applied brands=[$brands]")
             }
+        } catch (_: Exception) {
         }
     }
 }

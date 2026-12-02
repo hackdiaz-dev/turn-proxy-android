@@ -147,7 +147,10 @@ class ProxyEngine(
     fun cancelVkAuth() {
         store.dismissVkAuthPrompt()
         scope.launch {
-            runCatching { Mobile.cancelVKAuth() }
+            try {
+                Mobile.cancelVKAuth()
+            } catch (_: Exception) {
+            }
         }
     }
 

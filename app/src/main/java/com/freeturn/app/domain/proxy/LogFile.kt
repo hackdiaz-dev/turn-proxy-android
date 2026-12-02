@@ -76,7 +76,11 @@ internal class LogFile(dir: File) {
             is Cmd.Line -> batch.appendEntry(stamp, cmd.at, cmd.level, cmd.text)
             is Cmd.Clear -> {
                 batch.setLength(0)
-                runCatching { current.delete(); previous.delete() }
+                try {
+                    current.delete()
+                    previous.delete()
+                } catch (_: Exception) {
+                }
             }
             is Cmd.Export -> {
                 flush(stamp, batch)
@@ -106,12 +110,13 @@ internal class LogFile(dir: File) {
     }.getOrDefault(false)
 
     private fun write(text: String) {
-        runCatching {
+        try {
             if (current.length() > MAX_BYTES) {
                 previous.delete()
                 current.renameTo(previous)
             }
             current.appendText(text)
+        } catch (_: Exception) {
         }
     }
 

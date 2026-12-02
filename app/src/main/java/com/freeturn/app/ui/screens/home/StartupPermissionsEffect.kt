@@ -48,7 +48,10 @@ internal fun RequestStartupPermissions(settingsViewModel: SettingsViewModel) {
             data = "package:${context.packageName}".toUri()
         }
         // Прошивка может не иметь этого экрана - тогда просить нечем, и жечь флаг незачем.
-        runCatching { batteryOptLauncher.launch(intent) }
+        try {
+            batteryOptLauncher.launch(intent)
+        } catch (_: Exception) {
+        }
     }
 
     val notificationLauncher = rememberLauncherForActivityResult(
