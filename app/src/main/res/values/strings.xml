@@ -608,6 +608,8 @@
     <string name="battery_opt_off">Не разрешено - в спящем режиме туннель рвётся</string>
     <string name="auto_connect_title">Подключаться при запуске</string>
     <string name="auto_connect_desc">Восстанавливать сессию при открытии приложения, если её оборвала система</string>
+    <string name="notification_speed_title">Скорость в уведомлении</string>
+    <string name="notification_speed_desc">Показывать текущую скорость и трафик туннеля в шторке</string>
     <string name="app_section_prompts">Подсказки</string>
     <string name="suppress_update_prompt_title">Не предлагать обновления</string>
     <string name="suppress_update_prompt_desc">Не показывать диалог с предложением обновиться</string>

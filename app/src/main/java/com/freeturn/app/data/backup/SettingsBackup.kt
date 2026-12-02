@@ -26,7 +26,8 @@ data class BackupData(
     val splitSharedMode: String? = null,
     val splitSharedApps: String = "",
     val themeMode: String = ThemeMode.SYSTEM,
-    val amoled: Boolean = false
+    val amoled: Boolean = false,
+    val notificationSpeed: Boolean = false
 )
 
 /** Сериализация [BackupData] в JSON (серверы - через тот же [ServerJson], что и в DataStore). */
@@ -53,6 +54,7 @@ object SettingsBackup {
         }
         put("themeMode", data.themeMode)
         put("amoled", data.amoled)
+        put("notificationSpeed", data.notificationSpeed)
     }.toString()
 
     fun decode(json: String): BackupData {
@@ -85,7 +87,8 @@ object SettingsBackup {
             splitSharedMode = o.optString("splitSharedMode").takeIf { it.isNotBlank() },
             splitSharedApps = o.optString("splitSharedApps"),
             themeMode = ThemeMode.normalize(o.optString("themeMode")),
-            amoled = o.optBoolean("amoled", false)
+            amoled = o.optBoolean("amoled", false),
+            notificationSpeed = o.optBoolean("notificationSpeed", false)
         )
     }
 }

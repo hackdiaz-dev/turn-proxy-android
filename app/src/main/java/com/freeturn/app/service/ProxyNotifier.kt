@@ -119,6 +119,18 @@ class ProxyNotifier(private val service: Service) {
         notify(NOTIF_ID_FG, build(status, shownTunnelMode, shownProvider))
     }
 
+    /** Убирает скорость и трафик из нотификации (при выключении опции на лету). */
+    @Synchronized
+    fun clearTraffic() {
+        val hadTraffic = traffic != null
+        traffic = null
+        trafficNotifiedAt = 0L
+        val status = shown ?: return
+        if (hadTraffic) {
+            notify(NOTIF_ID_FG, build(status, shownTunnelMode, shownProvider))
+        }
+    }
+
     private fun build(status: ProxyStatus, tunnelMode: Boolean, provider: String?): Notification {
         val connected = status.phase == ProxyPhase.Connected
         val title = when {

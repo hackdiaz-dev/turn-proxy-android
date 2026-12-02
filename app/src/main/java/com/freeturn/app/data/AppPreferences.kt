@@ -71,6 +71,7 @@ class AppPreferences(context: Context) {
         val OWN_CLIENT_ID = stringPreferencesKey("own_client_id")
         val PROXY_DESIRED = booleanPreferencesKey("proxy_desired")
         val AUTO_CONNECT = booleanPreferencesKey("auto_connect")
+        val NOTIFICATION_SPEED = booleanPreferencesKey("notification_speed")
         val CLEAN_EXIT = booleanPreferencesKey("clean_exit")
         val REPORTED_PROCESS_EXITS = stringSetPreferencesKey("reported_process_exits")
         val VK_ACCOUNT_NAME = stringPreferencesKey("vk_account_name")
@@ -239,6 +240,10 @@ class AppPreferences(context: Context) {
     // переживает и смерть процесса, и перезагрузку, поэтому без явного согласия открытие
     // приложения поднимало VPN, которого пользователь не просил (и отбирало tun у чужого).
     val autoConnectFlow: Flow<Boolean> = prefFlow { prefs -> prefs[AUTO_CONNECT] ?: false }
+
+    // Показ скорости и трафика в постоянном уведомлении. По умолчанию выключен:
+    // без него сервис не опрашивает счётчики и не перерисовывает нотификацию каждые 2 с.
+    val notificationSpeedFlow: Flow<Boolean> = prefFlow { prefs -> prefs[NOTIFICATION_SPEED] ?: false }
 
     val vkAccountProfileFlow: Flow<VkAccountProfile> = prefFlow { prefs ->
         VkAccountProfile(
@@ -434,6 +439,10 @@ class AppPreferences(context: Context) {
         context.dataStore.edit { it[AUTO_CONNECT] = enabled }
     }
 
+    suspend fun setNotificationSpeed(enabled: Boolean) {
+        context.dataStore.edit { it[NOTIFICATION_SPEED] = enabled }
+    }
+
     suspend fun setHotspotProxyEnabled(enabled: Boolean) {
         context.dataStore.edit { it[HOTSPOT_PROXY] = enabled }
     }
@@ -507,6 +516,7 @@ class AppPreferences(context: Context) {
             seasonalDecor = seasonalDecorFlow.first(),
             restartServerOnSwitch = restartServerOnSwitchFlow.first(),
             autoConnect = autoConnectFlow.first(),
+            notificationSpeed = notificationSpeedFlow.first(),
             hotspotProxy = hotspotProxyEnabledFlow.first(),
             suppressUpdatePrompt = suppressUpdatePromptFlow.first(),
             suppressTgPrompt = suppressTgPromptFlow.first(),
@@ -540,6 +550,7 @@ class AppPreferences(context: Context) {
             prefs[SEASONAL_DECOR] = data.seasonalDecor
             prefs[RESTART_SERVER_ON_SWITCH] = data.restartServerOnSwitch
             prefs[AUTO_CONNECT] = data.autoConnect
+            prefs[NOTIFICATION_SPEED] = data.notificationSpeed
             prefs[HOTSPOT_PROXY] = data.hotspotProxy
             prefs[SUPPRESS_UPDATE_PROMPT] = data.suppressUpdatePrompt
             prefs[SUPPRESS_TG_PROMPT] = data.suppressTgPrompt

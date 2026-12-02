@@ -107,6 +107,7 @@ fun AppScreen(
     val suppressUpdatePrompt by settingsViewModel.suppressUpdatePrompt.collectAsStateWithLifecycle()
     val suppressTgPrompt by settingsViewModel.suppressTgPrompt.collectAsStateWithLifecycle()
     val autoConnect by settingsViewModel.autoConnect.collectAsStateWithLifecycle()
+    val notificationSpeed by settingsViewModel.notificationSpeed.collectAsStateWithLifecycle()
     val updateState by settingsViewModel.updateState.collectAsStateWithLifecycle()
     val appVersion = rememberAppVersion()
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
@@ -197,7 +198,7 @@ fun AppScreen(
 
                 SectionLabel(stringResource(R.string.app_section_connection))
                 SettingsGroup {
-                    SettingsGroupItem(0, 2) {
+                    SettingsGroupItem(0, 3) {
                         SettingsSwitchRow(
                             title = stringResource(R.string.auto_connect_title),
                             subtitle = stringResource(R.string.auto_connect_desc),
@@ -206,7 +207,16 @@ fun AppScreen(
                             onCheckedChange = { settingsViewModel.setAutoConnect(it) }
                         )
                     }
-                    SettingsGroupItem(1, 2) {
+                    SettingsGroupItem(1, 3) {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.notification_speed_title),
+                            subtitle = stringResource(R.string.notification_speed_desc),
+                            iconRes = R.drawable.speed_24px,
+                            checked = notificationSpeed,
+                            onCheckedChange = { settingsViewModel.setNotificationSpeed(it) }
+                        )
+                    }
+                    SettingsGroupItem(2, 3) {
                         BatteryOptimizationRow()
                     }
                 }

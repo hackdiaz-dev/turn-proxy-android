@@ -1,5 +1,7 @@
 package com.freeturn.app.service
 
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -347,14 +349,27 @@ class ProxyService : VpnService() {
         withCoreDns { session, dns -> engine.setDnsServers(session, dns) }
     }
 
-    // No polling while the screen is off.
+    // Не опрашиваем счётчики, пока экран выключен или показ скорости в шторке отключён.
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun observeTraffic() {
-        applicationContext.screenOnFlow()
-            .flatMapLatest { on ->
-                if (on) engine.traffic.stats(store.status) else emptyFlow()
+        combine(
+            applicationContext.screenOnFlow(),
+            prefs.notificationSpeedFlow,
+        ) { screenOn, showSpeed -> screenOn to showSpeed }
+            .distinctUntilChanged()
+            .flatMapLatest { (screenOn, showSpeed) ->
+                if (!showSpeed) {
+                    if (!stopping.get()) notifier.clearTraffic()
+                    emptyFlow()
+                } else if (screenOn) {
+                    engine.traffic.stats(store.status)
+                } else {
+                    emptyFlow()
+                }
             }
-            .collect { notifier.updateTraffic(it) }
+            .collect { stats ->
+                if (!stopping.get()) notifier.updateTraffic(stats)
+            }
     }
 
     private fun withCoreDns(apply: (session: Long, dns: String) -> Unit) {

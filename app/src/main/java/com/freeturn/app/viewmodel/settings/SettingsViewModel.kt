@@ -39,6 +39,7 @@ class SettingsViewModel(
     val privacyMode: StateFlow<Boolean> = prefs.privacyModeFlow.state(false)
     val seasonalDecor: StateFlow<Boolean> = prefs.seasonalDecorFlow.state(true)
     val autoConnect: StateFlow<Boolean> = prefs.autoConnectFlow.state(false)
+    val notificationSpeed: StateFlow<Boolean> = prefs.notificationSpeedFlow.state(false)
     val restartServerOnSwitch: StateFlow<Boolean> = prefs.restartServerOnSwitchFlow.state(false)
     val hotspotProxyEnabled: StateFlow<Boolean> = prefs.hotspotProxyEnabledFlow.state(false)
     val suppressUpdatePrompt: StateFlow<Boolean> = prefs.suppressUpdatePromptFlow.state(false)
@@ -146,6 +147,10 @@ class SettingsViewModel(
 
     fun setAutoConnect(enabled: Boolean) {
         viewModelScope.launch { prefs.setAutoConnect(enabled) }
+    }
+
+    fun setNotificationSpeed(enabled: Boolean) {
+        viewModelScope.launch { prefs.setNotificationSpeed(enabled) }
     }
 
     fun checkForUpdate() {
