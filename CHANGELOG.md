@@ -1,5 +1,23 @@
 # Changelog
 
+## [6.0.0](https://github.com/hackdiaz-dev/turn-proxy-android/compare/v5.4.0...v6.0.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **auth:** removed legacy automatic and manual captcha settings, captcha WebView dialog, and captcha fields from core config and freeturn links. Relay connections now require an authenticated VK web session via WebView or manual cookie import.
+
+### Features
+
+* **auth:** replace captcha flow with VK account authentication ([e2daeaf](https://github.com/hackdiaz-dev/turn-proxy-android/commit/e2daeafa4c4f260e7254afbe6c63a41509aa4f8f))
+* **settings:** make notification speed display optional ([f4efbd2](https://github.com/hackdiaz-dev/turn-proxy-android/commit/f4efbd292e7da804f96c1c89a74a2d26f0b59213))
+
+
+### Fixes
+
+* **core:** bump core to 5.0.0 ([6d2c6d6](https://github.com/hackdiaz-dev/turn-proxy-android/commit/6d2c6d6f7c49635eae06025191752be921faee69))
+* **home:** align stats card and home screen with M3 Expressive ([ddbd3ce](https://github.com/hackdiaz-dev/turn-proxy-android/commit/ddbd3ce23c874087565d1defa31a98562f526116))
+
 ## [5.4.0](https://github.com/hackdiaz-dev/turn-proxy-android/compare/v5.3.4...v5.4.0) (2026-11-22)
 
 
