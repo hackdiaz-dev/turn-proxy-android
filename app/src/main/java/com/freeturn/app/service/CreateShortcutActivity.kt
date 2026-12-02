@@ -23,6 +23,8 @@ abstract class CreateShortcutActivity : Activity() {
         val launch = Intent(proxyAction)
             .setClassName(packageName, ENTRY_CLASS)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Протокол ACTION_CREATE_SHORTCUT для MacroDroid/Tasker требует эти extras.
+        @Suppress("DEPRECATION")
         val result = Intent()
             .putExtra(Intent.EXTRA_SHORTCUT_INTENT, launch)
             .putExtra(Intent.EXTRA_SHORTCUT_NAME, getString(labelRes))

@@ -118,10 +118,11 @@ class VkSessionVerifier internal constructor(
     }
 
     private fun clearCachedAvatarFiles(excludeName: String? = null) {
-        runCatching {
+        try {
             filesDir.listFiles { f ->
                 f.isFile && f.name.startsWith(AVATAR_FILE_PREFIX) && f.name != excludeName
             }?.forEach { it.delete() }
+        } catch (_: Exception) {
         }
     }
 
@@ -320,11 +321,17 @@ class VkSessionVerifier internal constructor(
     }
 
     private fun debugLog(msg: String) {
-        runCatching { Log.d(VERIFY_LOG_TAG, msg) }
+        try {
+            Log.d(VERIFY_LOG_TAG, msg)
+        } catch (_: Throwable) {
+        }
     }
 
     private fun warnLog(msg: String) {
-        runCatching { Log.w(VERIFY_LOG_TAG, msg) }
+        try {
+            Log.w(VERIFY_LOG_TAG, msg)
+        } catch (_: Throwable) {
+        }
     }
 
     internal data class WebTokenInfo(val accessToken: String, val userId: Long)

@@ -526,7 +526,10 @@ class ProxyService : VpnService() {
         super.onDestroy()
         shutdown("сервис уничтожен")
         // Регистрация могла не состояться, если onCreate упал раньше.
-        runCatching { unregisterReceiver(screenOn) }
+        try {
+            unregisterReceiver(screenOn)
+        } catch (_: Exception) {
+        }
         scope.cancel()
     }
 
