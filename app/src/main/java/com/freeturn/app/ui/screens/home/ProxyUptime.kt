@@ -3,16 +3,22 @@ package com.freeturn.app.ui.screens.home
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 
 // elapsedRealtime сохраняет корректный интервал при переводе системных часов.
 @Composable
 internal fun rememberProxyUptime(connectedSince: Long?): String? {
     if (connectedSince == null) return null
-    val tick = produceState(initialValue = 0L, connectedSince) {
-        while (true) {
-            value = SystemClock.elapsedRealtime()
-            delay(1_000)
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val tick = produceState(initialValue = SystemClock.elapsedRealtime(), connectedSince, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                value = SystemClock.elapsedRealtime()
+                delay(1_000)
+            }
         }
     }
     val now = tick.value.coerceAtLeast(connectedSince)

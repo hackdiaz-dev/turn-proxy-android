@@ -53,7 +53,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -109,7 +108,13 @@ internal fun ConnectionHero(
 
         Spacer(Modifier.height(Spacing.md))
 
-        StatsPill(status = status, kind = kind, uptimeText = uptimeText, showStreams = showStreams)
+        StatsPill(
+            status = status,
+            kind = kind,
+            uptimeText = uptimeText,
+            showStreams = showStreams,
+            reducedMotion = reducedMotion
+        )
     }
 }
 
@@ -213,7 +218,6 @@ private fun HeroToggleButton(
             reducedMotion = reducedMotion,
             onClick = onClick,
             color = containerColor,
-            tonalElevation = if (kind == HeroKind.Running) 3.dp else 1.dp,
             modifier = Modifier
                 .size(HeroButtonSize)
                 .leafSpin(handSpin, spinnable)
@@ -246,7 +250,6 @@ private fun MorphingHeroSurface(
     reducedMotion: Boolean,
     onClick: () -> Unit,
     color: Color,
-    tonalElevation: Dp,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
@@ -255,7 +258,6 @@ private fun MorphingHeroSurface(
         modifier = modifier,
         shape = rememberMorphingShape(target, reducedMotion),
         color = color,
-        tonalElevation = tonalElevation,
         content = content
     )
 }
@@ -386,7 +388,13 @@ private fun StatusLabel(status: ProxyStatus, reducedMotion: Boolean) {
 }
 
 @Composable
-private fun StatsPill(status: ProxyStatus, kind: HeroKind, uptimeText: String?, showStreams: Boolean) {
+private fun StatsPill(
+    status: ProxyStatus,
+    kind: HeroKind,
+    uptimeText: String?,
+    showStreams: Boolean,
+    reducedMotion: Boolean
+) {
     val counts = when {
         !showStreams || !status.busy -> null
         status.total > 0 -> "${status.active}/${status.total}"
@@ -404,9 +412,11 @@ private fun StatsPill(status: ProxyStatus, kind: HeroKind, uptimeText: String?, 
         if (pillText != null) lastText = pillText
         AnimatedVisibility(
             visible = pillText != null,
-            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
+            enter = if (reducedMotion) androidx.compose.animation.EnterTransition.None
+            else fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
                 scaleIn(MaterialTheme.motionScheme.defaultSpatialSpec(), initialScale = 0.8f),
-            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+            exit = if (reducedMotion) androidx.compose.animation.ExitTransition.None
+            else fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
                 scaleOut(MaterialTheme.motionScheme.fastEffectsSpec(), targetScale = 0.8f)
         ) {
             Surface(

@@ -64,6 +64,9 @@ class ProxyNotifier(private val service: Service) {
     private var authAlertShown = false
     private var traffic: TrafficStats? = null
     private var trafficNotifiedAt = 0L
+    private val powerManager: PowerManager? by lazy {
+        service.getSystemService(PowerManager::class.java)
+    }
 
     private val openApp: PendingIntent? by lazy {
         service.packageManager.getLaunchIntentForPackage(service.packageName)?.let {
@@ -102,14 +105,15 @@ class ProxyNotifier(private val service: Service) {
         notify(NOTIF_ID_FG, build(status, tunnelMode, provider))
     }
 
-    /** Скорость и трафик в нотификацию: не чаще раза в 2 с и только при включённом экране. */
+    /** Скорость и трафик в нотификацию: не чаще раза в 2 с, при изменениях и при включённом экране. */
     @Synchronized
     fun updateTraffic(stats: TrafficStats) {
         val status = shown ?: return
         if (status.phase != ProxyPhase.Connected || !shownTunnelMode) return
+        if (stats == traffic) return
         val now = SystemClock.elapsedRealtime()
         if (now - trafficNotifiedAt < TRAFFIC_NOTIFY_MS) return
-        if (service.getSystemService(PowerManager::class.java)?.isInteractive == false) return
+        if (powerManager?.isInteractive == false) return
         traffic = stats
         trafficNotifiedAt = now
         notify(NOTIF_ID_FG, build(status, shownTunnelMode, shownProvider))

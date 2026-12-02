@@ -498,7 +498,7 @@ fun VkAuthPromptBanner(
                 painterResource(R.drawable.person_24px),
                 contentDescription = null,
                 tint = onContainer,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(24.dp)
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(

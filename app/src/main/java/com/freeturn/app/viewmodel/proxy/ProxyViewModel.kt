@@ -17,7 +17,6 @@ import com.freeturn.app.domain.proxy.ProxyStore
 import com.freeturn.app.domain.proxy.TrafficStats
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -49,10 +48,8 @@ class ProxyViewModel(
     val traffic: StateFlow<TrafficStats> =
         engine.traffic.stats(store.status)
 
-    private val pingKick = MutableSharedFlow<Unit>(
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
-    )
+    // Без буфера: клик во время уже идущего замера игнорируется, а во время ожидания сразу будит цикл.
+    private val pingKick = MutableSharedFlow<Unit>()
 
     private var lastPing: Long? = null
     private var lastPingAt = 0L
@@ -83,32 +80,39 @@ class ProxyViewModel(
     private fun pingLoop() = flow {
         var failures = 0
         var manual = false
+        var lastOutside = false
         while (true) {
+            val showMeasuring = manual || (lastPing == null && !lastOutside)
             val gap = PING_MIN_GAP_MS -
                 (SystemClock.elapsedRealtime() - lastPingAt)
             if (gap > 0) {
-                emit(PingState(lastPing))
+                emit(PingState(lastPing, measuring = showMeasuring, outside = lastOutside))
                 delay(gap)
             }
-            emit(PingState(lastPing, measuring = manual))
+            emit(PingState(lastPing, measuring = showMeasuring, outside = lastOutside))
             val result = pingMeter.measure()
             lastPingAt = SystemClock.elapsedRealtime()
             when (result) {
                 is PingResult.Ok -> {
                     lastPing = result.ms
+                    lastOutside = false
                     failures = 0
                 }
-                PingResult.Outside -> lastPing = null
+                PingResult.Outside -> {
+                    lastPing = null
+                    lastOutside = true
+                    failures = 0
+                }
                 PingResult.Failed -> {
+                    lastOutside = false
                     failures++
                     if (failures >= 2) lastPing = null
                 }
             }
-            emit(PingState(lastPing, outside = result is PingResult.Outside))
-            val wait = if (result is PingResult.Ok) {
-                PING_OK_MS
-            } else {
-                (PING_RETRY_MS shl failures.coerceAtMost(4))
+            emit(PingState(lastPing, outside = lastOutside))
+            val wait = when (result) {
+                is PingResult.Ok, PingResult.Outside -> PING_OK_MS
+                PingResult.Failed -> (PING_RETRY_MS shl failures.coerceAtMost(4))
                     .coerceAtMost(PING_MAX_RETRY_MS)
             }
             manual = withTimeoutOrNull(wait) { pingKick.first() } != null

@@ -312,7 +312,7 @@ private fun CallLinkDialog(
                     painterResource(R.drawable.link_24px),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
         },

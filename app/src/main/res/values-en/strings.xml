@@ -437,6 +437,8 @@
     <string name="traffic_speed">↓ %1$s/s   ↑ %2$s/s</string>
     <string name="traffic_total">Received %1$s · Sent %2$s</string>
     <string name="traffic_rate">%1$s/s</string>
+    <string name="traffic_rx_cd">Download: %1$s</string>
+    <string name="traffic_tx_cd">Upload: %1$s</string>
     <string name="ping_value">%1$d ms</string>
     <string name="ping_none">— ms</string>
     <string name="ping_cd">Ping, tap to refresh</string>
