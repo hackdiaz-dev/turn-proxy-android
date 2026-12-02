@@ -1,37 +1,37 @@
 package com.freeturn.app.viewmodel.proxy
 
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.SharingStarted
-import com.freeturn.app.domain.proxy.TrafficStats
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.FlowPreview
-import android.os.SystemClock
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import com.freeturn.app.domain.proxy.PingState
-import com.freeturn.app.domain.proxy.PingResult
-import com.freeturn.app.domain.proxy.PingMeter
 import com.freeturn.app.data.AppPreferences
 import com.freeturn.app.domain.proxy.LogEntry
+import com.freeturn.app.domain.proxy.PingMeter
+import com.freeturn.app.domain.proxy.PingResult
+import com.freeturn.app.domain.proxy.PingState
 import com.freeturn.app.domain.proxy.ProxyEngine
 import com.freeturn.app.domain.proxy.ProxyLog
 import com.freeturn.app.domain.proxy.ProxyPhase
 import com.freeturn.app.domain.proxy.ProxyServiceLauncher
 import com.freeturn.app.domain.proxy.ProxyStatus
 import com.freeturn.app.domain.proxy.ProxyStore
+import com.freeturn.app.domain.proxy.TrafficStats
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
 class ProxyViewModel(
@@ -40,7 +40,7 @@ class ProxyViewModel(
     private val engine: ProxyEngine,
     private val store: ProxyStore,
     private val log: ProxyLog,
-    private val pingMeter: PingMeter
+    private val pingMeter: PingMeter,
 ) : ViewModel() {
 
     val status: StateFlow<ProxyStatus> = store.status
@@ -118,6 +118,7 @@ class ProxyViewModel(
     fun refreshPing() {
         pingKick.tryEmit(Unit)
     }
+
     val logs: StateFlow<List<LogEntry>> = log.lines
 
     fun start() {
@@ -151,9 +152,6 @@ class ProxyViewModel(
             launcher.start()
         }
     }
-
-    /** Окно закрыл пользователь; ядро ждёт решения дальше и выдаст новую капчу. */
-    fun dismissCaptcha() = store.setCaptcha("", manual = false)
 
     /** С экрана чистим и файл: сохранять историю против воли пользователя незачем. */
     fun clearLogs() = log.clearAll()

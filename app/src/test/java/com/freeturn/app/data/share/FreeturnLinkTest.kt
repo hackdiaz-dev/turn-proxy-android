@@ -79,7 +79,6 @@ class FreeturnLinkTest {
             listen = "127.0.0.1:9000",
             dnsMode = "doh",
             dnsServers = "8.8.8.8,8.8.4.4",
-            manualCaptcha = true,
             name = "Тест Юзер",
             callLink = "https://call.example/call/abc",
             wgConf = wgConf
@@ -142,8 +141,8 @@ class FreeturnLinkTest {
     }
 
     @Test
-    fun `unknown json fields are ignored`() {
-        val json = """{"v":1,"provider":"vk","peer":"1.2.3.4:56000","future_field":"x"}"""
+    fun `unknown and legacy json fields are ignored`() {
+        val json = """{"v":1,"provider":"vk","peer":"1.2.3.4:56000","mcap":true,"future_field":"x"}"""
         val raw = "freeturn://" + Base64.getUrlEncoder().withoutPadding()
             .encodeToString(json.toByteArray(Charsets.UTF_8))
         assertEquals("1.2.3.4:56000", FreeturnLink.parse(raw).getOrThrow().peer)

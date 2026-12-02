@@ -45,8 +45,8 @@ data class TunnelSetup(
  * Вызовы ядра сериализованы [lock] и неотменяемы: `Mobile.stop` ждёт фактической
  * остановки, `Mobile.start` синхронно валидирует конфиг и поднимает устройство.
  *
- * [stateDir] - каталог, где ядро держит состояние между запусками (поколение
- * персоны провайдера, кэш TURN-реквизитов). Свои дефолты ядра из app-uid не пишутся.
+ * [stateDir] - каталог, где ядро держит состояние между запусками (`vk_session.json`).
+ * Свои дефолты ядра из app-uid не пишутся.
  */
 class ProxyEngine(
     private val stateDir: String,
@@ -56,6 +56,9 @@ class ProxyEngine(
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val lock = Mutex()
+    private val stateDirLock = Any()
+    @Volatile
+    private var stateDirApplied = false
 
     // JNI держит ссылки только со стороны Go - без своих полей GC заберёт объекты.
     private val sink = CoreEventSink()
@@ -88,6 +91,66 @@ class ProxyEngine(
      */
     fun newSession(): Long = issued.incrementAndGet()
 
+    /** Гарантирует, что каталог состояния задан до любых операций с `vk_session.json`. */
+    private fun ensureStateDir() {
+        if (stateDirApplied) return
+        synchronized(stateDirLock) {
+            if (!stateDirApplied) {
+                Mobile.setStateDir(stateDir)
+                stateDirApplied = true
+            }
+        }
+    }
+
+    /** Проверяет наличие сохранённой веб-сессии VK и синхронизирует [ProxyStore.vkSessionActive]. */
+    suspend fun refreshVkSession(): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            ensureStateDir()
+            Mobile.hasVKSession()
+        }.getOrDefault(false).also(store::setVkSessionActive)
+    }
+
+    /** Возвращает текущие куки VK из памяти ядра или `vk_session.json`. */
+    suspend fun getVkCookies(): String = withContext(Dispatchers.IO) {
+        runCatching {
+            ensureStateDir()
+            Mobile.getVKCookies().orEmpty()
+        }.getOrDefault("")
+    }
+
+    /** Сохраняет веб-сессию VK и сразу передаёт её ожидающему подключению. */
+    suspend fun setVkSession(cookies: String, userAgent: String): Result<Unit> =
+        withContext(Dispatchers.IO + NonCancellable) {
+            runCatching {
+                ensureStateDir()
+                Mobile.setVKSession(cookies, userAgent)
+            }.onSuccess {
+                store.setVkSessionActive(true)
+                store.dismissVkAuthPrompt()
+                log.add("Сессия аккаунта VK сохранена")
+            }
+        }
+
+    /** Удаляет сохранённую веб-сессию VK в памяти ядра и на диске. */
+    suspend fun clearVkSession(): Result<Unit> =
+        withContext(Dispatchers.IO + NonCancellable) {
+            runCatching {
+                ensureStateDir()
+                Mobile.clearVKSession()
+            }.onSuccess {
+                store.setVkSessionActive(false)
+                log.add("Сессия аккаунта VK очищена")
+            }
+        }
+
+    /** Прерывает ожидание входа в VK в активной сессии, если пользователь закрыл окно. */
+    fun cancelVkAuth() {
+        store.dismissVkAuthPrompt()
+        scope.launch {
+            runCatching { Mobile.cancelVKAuth() }
+        }
+    }
+
     /**
      * [tun] задан - туннельный режим: ядро само поднимает wg/awg на этом
      * дескрипторе, а сокеты релея уходят мимо туннеля через [socketProtector].
@@ -112,7 +175,7 @@ class ProxyEngine(
             withContext(Dispatchers.IO + NonCancellable) {
                 // Перед стартом, а не в init: тут уже IO-поток, и загрузка нативной
                 // библиотеки не встаёт поперёк создания графа DI.
-                Mobile.setStateDir(stateDir)
+                ensureStateDir()
                 Mobile.setLogBuffer(false)
                 Mobile.setEventSink(sink)
                 // Только при туннеле: в прокси-режиме protect увёл бы ядро мимо чужого
@@ -144,7 +207,7 @@ class ProxyEngine(
         cancelled.updateAndGet { maxOf(it, session) }
         // Флаг снимаем до лока: Mobile.stop блокирует до фактической остановки (в
         // туннеле - секунды), и всё это время живое ядро шлёт события. Иначе после
-        // "стоп" всплывает капча уже погашенной сессии.
+        // "стоп" всплывает запрос входа уже погашенной сессии.
         if (running == session) running = 0L
         // За лок идём всегда, даже увидев running == 0: наша заявка могла быть уже
         // внутри start, за этим самым локом, и вот-вот поднять ядро (стоп сразу
@@ -240,9 +303,14 @@ class ProxyEngine(
             log.add(msg, level.toLogLevel())
         }
 
-        override fun onCaptcha(url: String, manual: Boolean) {
+        override fun onVKAuthRequired() {
             if (running == 0L) return
-            store.setCaptcha(url, manual)
+            store.requestVkAuth()
+        }
+
+        override fun onVKCookiesUpdated(cookies: String) {
+            if (running == 0L) return
+            store.setVkSessionActive(cookies.isNotBlank())
         }
     }
 }
@@ -254,7 +322,7 @@ private fun String.splitList(): List<String> =
 private fun String.toPhase(): ProxyPhase = when (this) {
     Mobile.StateConnecting -> ProxyPhase.Connecting
     Mobile.StateConnected -> ProxyPhase.Connected
-    Mobile.StateCaptcha -> ProxyPhase.Captcha
+    Mobile.StateAuthRequired -> ProxyPhase.AuthRequired
     Mobile.StateError -> ProxyPhase.Error
     else -> ProxyPhase.Idle
 }

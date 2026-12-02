@@ -115,12 +115,13 @@ internal fun ConnectionHero(
 
 private val HeroButtonSize = 148.dp
 
-// Captcha - тоже Busy: прокси под капчей работает, объяснение в строке статуса.
-private enum class HeroKind { Idle, Busy, Running, Error }
+// Auth - отдельное состояние ожидания действия пользователя (warningContainer, не error).
+private enum class HeroKind { Idle, Busy, Running, Auth, Error }
 
 private fun ProxyPhase.heroKind(): HeroKind = when (this) {
     ProxyPhase.Connected -> HeroKind.Running
-    ProxyPhase.Starting, ProxyPhase.Connecting, ProxyPhase.Captcha -> HeroKind.Busy
+    ProxyPhase.Starting, ProxyPhase.Connecting -> HeroKind.Busy
+    ProxyPhase.AuthRequired -> HeroKind.Auth
     ProxyPhase.Error -> HeroKind.Error
     ProxyPhase.Idle -> HeroKind.Idle
 }
@@ -141,6 +142,7 @@ private fun HeroToggleButton(
         HeroKind.Running -> stringResource(
             if (tunnelActive) R.string.tunnel_active_stop else R.string.proxy_active_stop
         )
+        HeroKind.Auth -> stringResource(R.string.proxy_auth_required_stop)
         HeroKind.Error -> stringResource(R.string.proxy_error_restart)
         HeroKind.Idle -> stringResource(R.string.start_proxy)
     }
@@ -151,6 +153,7 @@ private fun HeroToggleButton(
     val containerColor by animateColorAsState(
         targetValue = when (kind) {
             HeroKind.Running -> extended.successContainer
+            HeroKind.Auth -> extended.warningContainer
             HeroKind.Error -> MaterialTheme.colorScheme.errorContainer
             HeroKind.Busy -> MaterialTheme.colorScheme.secondaryContainer
             HeroKind.Idle -> MaterialTheme.colorScheme.primaryContainer
@@ -161,6 +164,7 @@ private fun HeroToggleButton(
     val contentColor by animateColorAsState(
         targetValue = when (kind) {
             HeroKind.Running -> extended.onSuccessContainer
+            HeroKind.Auth -> extended.onWarningContainer
             HeroKind.Error -> MaterialTheme.colorScheme.onErrorContainer
             HeroKind.Busy -> MaterialTheme.colorScheme.onSecondaryContainer
             HeroKind.Idle -> MaterialTheme.colorScheme.onPrimaryContainer
@@ -179,6 +183,7 @@ private fun HeroToggleButton(
         HeroKind.Idle -> MaterialShapes.Cookie12Sided
         HeroKind.Busy -> MaterialShapes.Sunny
         HeroKind.Running -> MaterialShapes.Circle
+        HeroKind.Auth -> MaterialShapes.Cookie9Sided
         HeroKind.Error -> MaterialShapes.SoftBurst
     }
     val rotation = rememberHeroSpin(spinning = kind == HeroKind.Busy && !reducedMotion)
@@ -317,6 +322,10 @@ private fun HeroIcon(kind: HeroKind, tint: Color) {
                 painterResource(R.drawable.check_circle_24px), null,
                 Modifier.size(52.dp), tint = tint
             )
+            HeroKind.Auth -> Icon(
+                painterResource(R.drawable.person_24px), null,
+                Modifier.size(52.dp), tint = tint
+            )
             HeroKind.Error -> Icon(
                 painterResource(R.drawable.error_24px), null,
                 Modifier.size(52.dp), tint = tint
@@ -337,13 +346,14 @@ private fun StatusLabel(status: ProxyStatus, reducedMotion: Boolean) {
         )
         ProxyPhase.Starting, ProxyPhase.Connecting -> stringResource(R.string.proxy_connecting)
         ProxyPhase.Error -> status.error.ifBlank { stringResource(R.string.notif_proxy_connect_error) }
-        ProxyPhase.Captcha -> stringResource(R.string.proxy_captcha_required)
+        ProxyPhase.AuthRequired -> stringResource(R.string.proxy_auth_required)
         ProxyPhase.Idle -> stringResource(R.string.proxy_press_to_start)
     }
     val color by animateColorAsState(
         targetValue = when (status.phase) {
             ProxyPhase.Connected -> MaterialTheme.extendedColorScheme.success
-            ProxyPhase.Error, ProxyPhase.Captcha -> MaterialTheme.colorScheme.error
+            ProxyPhase.AuthRequired -> MaterialTheme.extendedColorScheme.warning
+            ProxyPhase.Error -> MaterialTheme.colorScheme.error
             else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
         animationSpec = MaterialTheme.motionScheme.slowEffectsSpec(),

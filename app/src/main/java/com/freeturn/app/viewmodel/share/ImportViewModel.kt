@@ -150,7 +150,6 @@ class ImportViewModel(
                 clientId = link.clientId.trim(),
                 dnsMode = link.dnsMode.takeIf { it in DnsMode.VALUES } ?: DnsMode.AUTO,
                 customDns = DnsList.normalize(link.dnsServers),
-                manualCaptcha = link.manualCaptcha,
                 localPort = link.listen.takeIf(HostPort::isValid) ?: ClientConfig.DEFAULT_LOCAL_PORT
             ),
             opts = ServerOpts(

@@ -45,11 +45,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.freeturn.app.R
+import com.freeturn.app.domain.proxy.ProxyPhase
 import com.freeturn.app.ui.util.HapticUtil
-import com.freeturn.app.ui.screens.captcha.CaptchaWebViewDialog
 import com.freeturn.app.ui.screens.share.ImportSheet
+import com.freeturn.app.ui.screens.vkauth.VkAccountSheet
+import com.freeturn.app.ui.screens.vkauth.VkAuthWebViewDialog
+import com.freeturn.app.ui.screens.vkauth.VkManualCookiesDialog
 import com.freeturn.app.ui.theme.LocalReducedMotion
 import com.freeturn.app.viewmodel.proxy.ProxyViewModel
+import com.freeturn.app.viewmodel.proxy.VkAuthViewModel
 import com.freeturn.app.viewmodel.server.ServerConfigViewModel
 import com.freeturn.app.viewmodel.server.ServerViewModel
 import com.freeturn.app.viewmodel.settings.SettingsViewModel
@@ -67,6 +71,7 @@ private const val NAV_FADE_OUT_MS = 120
 fun AppNavigation(
     settingsViewModel: SettingsViewModel = koinViewModel(),
     proxyViewModel: ProxyViewModel = koinViewModel(),
+    vkAuthViewModel: VkAuthViewModel = koinViewModel(),
     serverViewModel: ServerViewModel = koinViewModel(),
     serverConfigViewModel: ServerConfigViewModel = koinViewModel()
 ) {
@@ -83,6 +88,7 @@ fun AppNavigation(
     }
 
     val status by proxyViewModel.status.collectAsStateWithLifecycle()
+    val vkAuth by vkAuthViewModel.state.collectAsStateWithLifecycle()
     val initialTgSubscribeShown by settingsViewModel.initialTgSubscribeShown.collectAsStateWithLifecycle()
     val initialSuppressTgPrompt by settingsViewModel.initialSuppressTgPrompt.collectAsStateWithLifecycle()
     val nerdMode by settingsViewModel.nerdMode.collectAsStateWithLifecycle()
@@ -157,6 +163,7 @@ fun AppNavigation(
                 navController = navController,
                 settingsViewModel = settingsViewModel,
                 proxyViewModel = proxyViewModel,
+                vkAuthViewModel = vkAuthViewModel,
                 serverViewModel = serverViewModel,
                 serverConfigViewModel = serverConfigViewModel
             )
@@ -167,16 +174,42 @@ fun AppNavigation(
         onImported = { navController.navigateToTab(HomeGraph) }
     )
 
-    // Диалог капчи поверх любого экрана. key(captchaId) - чтобы Compose пересоздавал
-    // WebView на каждую новую капчу: ядро цикличит креды и выдаёт для них тот же
-    // localhost-URL, иначе страница не перезагрузится.
-    if (status.busy && status.captchaUrl.isNotEmpty() && status.captchaManual) {
-        androidx.compose.runtime.key(status.captchaId) {
-            CaptchaWebViewDialog(
-                captchaUrl = status.captchaUrl,
-                onDismiss = { proxyViewModel.dismissCaptcha() }
+    if (vkAuth.sheetOpen) {
+        VkAccountSheet(
+            sessionActive = vkAuth.sessionActive,
+            profile = vkAuth.profile,
+            proxyBusy = status.busy,
+            onSignInWeb = { vkAuthViewModel.openWebLogin(startProxyOnSuccess = false) },
+            onManualCookies = vkAuthViewModel::openManualCookies,
+            onClearSession = vkAuthViewModel::clearSession,
+            onDismiss = vkAuthViewModel::dismissAccountSheet
+        )
+    }
+
+    // Полноэкранный диалог входа в VK поверх любого экрана (проактивный и по запросу ядра).
+    if (vkAuth.webViewOpen) {
+        androidx.compose.runtime.key(vkAuth.webViewRequestId) {
+            VkAuthWebViewDialog(
+                expiredNotice = vkAuth.fromCorePrompt,
+                submitting = vkAuth.busy,
+                authError = vkAuth.authError,
+                bindPhysicalNetwork = status.tunnelUp &&
+                    (status.authRequired || status.phase == ProxyPhase.AuthRequired),
+                onCookiesCaptured = vkAuthViewModel::submitSession,
+                onOpenManualCookies = vkAuthViewModel::openManualCookies,
+                onDismiss = vkAuthViewModel::dismissWebLogin
             )
         }
+    }
+
+    if (vkAuth.manualDialogOpen) {
+        VkManualCookiesDialog(
+            submitting = vkAuth.busy,
+            authError = vkAuth.authError,
+            onClearError = vkAuthViewModel::clearInputError,
+            onSave = { cookies -> vkAuthViewModel.submitSession(cookies, manual = true) },
+            onDismiss = vkAuthViewModel::dismissManualCookies
+        )
     }
 
     if (showTgDialog) {
@@ -200,6 +233,7 @@ private fun AppNavHost(
     navController: NavHostController,
     settingsViewModel: SettingsViewModel,
     proxyViewModel: ProxyViewModel,
+    vkAuthViewModel: VkAuthViewModel,
     serverViewModel: ServerViewModel,
     serverConfigViewModel: ServerConfigViewModel
 ) {
@@ -238,11 +272,18 @@ private fun AppNavHost(
         predictivePopEnterTransition = { popEnter(reducedMotion) },
         predictivePopExitTransition = { popExit(reducedMotion) }
     ) {
-        homeGraph(navController, settingsViewModel, serverConfigViewModel, proxyViewModel)
+        homeGraph(navController, settingsViewModel, serverConfigViewModel, proxyViewModel, vkAuthViewModel)
         logsGraph(proxyViewModel)
         shareGraph(navController)
         addGraph(navController, serverConfigViewModel)
-        settingsGraph(navController, settingsViewModel, serverConfigViewModel, proxyViewModel, serverViewModel)
+        settingsGraph(
+            navController,
+            settingsViewModel,
+            serverConfigViewModel,
+            proxyViewModel,
+            vkAuthViewModel,
+            serverViewModel
+        )
     }
 }
 

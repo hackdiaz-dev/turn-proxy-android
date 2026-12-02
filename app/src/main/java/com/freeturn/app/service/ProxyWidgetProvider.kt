@@ -78,6 +78,7 @@ class ProxyWidgetProvider : AppWidgetProvider(), KoinComponent {
 
             val statusRes = when {
                 !running -> R.string.widget_status_off
+                status.phase == ProxyPhase.AuthRequired -> R.string.widget_status_auth
                 connecting -> R.string.widget_status_connecting
                 else -> R.string.widget_status_on
             }

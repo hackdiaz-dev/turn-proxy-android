@@ -174,7 +174,8 @@
     <string name="setup_task_state_active">Выполняется</string>
     <string name="setup_task_state_failed">Ошибка</string>
     <string name="setup_task_state_pending">В ожидании</string>
-    <string name="proxy_captcha_required">Проверка CAPTCHA</string>
+    <string name="proxy_auth_required">Требуется вход в VK</string>
+    <string name="proxy_auth_required_stop">Требуется вход в VK - нажмите для остановки</string>
     <string name="tcp" translatable="false">TCP</string>
     <string name="udp" translatable="false">UDP</string>
     <string name="ssh_connecting">SSH: сопряжение…</string>
@@ -233,8 +234,6 @@
     <string name="sync_off_banner">Синхронизация с сервером отключена. Проверяйте настройки вручную.</string>
     <string name="transport_protocol">Транспорт</string>
     <string name="transport_protocol_desc">UDP снижает задержки, TCP - стабильнее</string>
-    <string name="manual_captcha">Ручной ввод капчи</string>
-    <string name="manual_captcha_desc">Решать капчу вручную вместо автоматического распознавания</string>
     <string name="use_carrier_dns">DNS оператора связи</string>
     <string name="use_carrier_dns_desc">Использовать DNS текущей сети вместо системного резолвера</string>
     <string name="use_carrier_dns_overridden">Отключено: действует ручной DNS-список выше</string>
@@ -337,13 +336,9 @@
     <string name="notif_proxy_title" translatable="false">FreeTurn</string>
     <string name="notif_proxy_connecting">Подключение…</string>
     <string name="notif_channel_proxy">Прокси</string>
-    <string name="notif_channel_captcha">Капча</string>
-    <string name="notif_captcha_title">Проверка CAPTCHA</string>
-    <string name="notif_captcha_auto">CAPTCHA решается</string>
-    <string name="notif_captcha_manual">Требуется ручное решение CAPTCHA</string>
-    <string name="advanced_captcha">Продвинутое решение CAPTCHA</string>
-    <string name="advanced_captcha_desc">Новый способ решения капчи. В будущем он может стать основным и эта настройка будет удалена.</string>
-    <string name="advanced_captcha_disabled_manual_desc">Недоступно при ручном вводе капчи. Сохранённый выбор применится после отключения ручного режима.</string>
+    <string name="notif_channel_auth">Авторизация VK</string>
+    <string name="notif_auth_required_title">Требуется вход в VK</string>
+    <string name="notif_auth_required_desc">Откройте приложение и войдите в аккаунт VK, чтобы продолжить подключение</string>
     <string name="notif_proxy_connect_error">Ошибка подключения</string>
     <string name="notif_proxy_vpn_permission">Нужно разрешение VPN - откройте приложение</string>
     <string name="notif_proxy_vpn_denied">Разрешение VPN не выдано - прокси не запущен</string>
@@ -354,11 +349,45 @@
     <string name="proxy_error_tunnel_config">Не удалось разобрать конфиг WireGuard: %1$s</string>
     <string name="proxy_error_tunnel_iface">Не удалось поднять VPN-интерфейс: %1$s</string>
 
-    <!-- CaptchaWebViewDialog -->
-    <string name="captcha_title">Проверка на робота</string>
-    <string name="captcha_subtitle">Пройдите проверку для продолжения</string>
-    <string name="captcha_close">Закрыть</string>
-    <string name="captcha_browser_hint">Капча открыта во внешнем браузере. После прохождения вернитесь в приложение.</string>
+    <!-- VK Account & Auth -->
+    <string name="vk_account_title">Аккаунт VK</string>
+    <string name="vk_account_settings_desc">Войдите в аккаунт для подключения через Relay</string>
+    <string name="vk_account_explanation">Веб-сессия VK используется для получения реквизитов звонка (Relay). Данные хранятся локально на этом устройстве.</string>
+    <string name="vk_account_status_active">Сессия активна</string>
+    <string name="vk_account_status_inactive">Вход не выполнен</string>
+    <string name="vk_account_status_required">Требуется вход</string>
+    <string name="vk_account_sign_in">Войти через VK</string>
+    <string name="vk_account_sign_in_short">Войти</string>
+    <string name="vk_account_relogin">Сменить аккаунт</string>
+    <string name="vk_account_relogin_desc">Войти заново или обновить сессию VK</string>
+    <string name="vk_account_logout">Выйти из аккаунта</string>
+    <string name="vk_account_logout_desc">Удалить сохранённую веб-сессию VK</string>
+    <string name="vk_account_logout_confirm_title">Выйти из аккаунта VK?</string>
+    <string name="vk_account_logout_confirm_desc">Сохранённая сессия VK будет удалена с устройства. Для следующего запуска через Relay понадобится войти снова.</string>
+    <string name="vk_account_logout_confirm_busy_desc">Сохранённая сессия VK будет удалена. Текущее подключение запросит повторный вход при обновлении реквизитов.</string>
+    <string name="vk_account_logout_confirm_btn">Выйти</string>
+    <string name="vk_auth_title">Вход в VK</string>
+    <string name="vk_auth_subtitle">Войдите в свой аккаунт</string>
+    <string name="vk_auth_verifying">Проверка сессии…</string>
+    <string name="vk_auth_close">Закрыть</string>
+    <string name="vk_auth_reload">Обновить страницу</string>
+    <string name="vk_auth_done">Проверить</string>
+    <string name="vk_auth_expired_banner">Сессия VK истекла - войдите снова, чтобы продолжить подключение</string>
+    <string name="vk_auth_not_finished_error">Вход ещё не завершён - завершите авторизацию на странице VK</string>
+    <string name="vk_auth_network_error">Не удалось проверить сессию - проверьте подключение к сети</string>
+    <string name="vk_auth_page_load_error">Не удалось загрузить страницу входа VK</string>
+    <string name="vk_auth_manual_action">Ввести cookies вручную</string>
+    <string name="vk_auth_manual_desc">Вставить строку Cookie или vk_session.json</string>
+    <string name="vk_auth_manual_title">Cookies сессии VK</string>
+    <string name="vk_auth_manual_hint">Вставьте строку заголовка Cookie с vk.ru или содержимое файла vk_session.json.</string>
+    <string name="vk_auth_manual_label">Cookies или JSON</string>
+    <string name="vk_auth_manual_placeholder" translatable="false">remixsid=…</string>
+    <string name="vk_auth_manual_invalid">Неверный формат - вставьте пары name=value или валидный JSON</string>
+    <string name="vk_auth_manual_rejected">Сессия недействительна или истекла - проверьте cookies</string>
+    <string name="vk_banner_missing_title">Войдите в аккаунт VK</string>
+    <string name="vk_banner_missing_desc">Необходимо для работы через Relay</string>
+    <string name="vk_banner_expired_title">Требуется вход в VK</string>
+    <string name="vk_banner_expired_desc">Сессия истекла - войдите для продолжения</string>
 
     <!-- Telegram -->
     <string name="tg_channel">Telegram-канал</string>
@@ -381,6 +410,7 @@
     <string name="widget_label">FreeTurn - прокси</string>
     <string name="widget_status_on">Подключено</string>
     <string name="widget_status_connecting">Подключение…</string>
+    <string name="widget_status_auth">Вход в VK</string>
     <string name="widget_status_off">Отключено</string>
     <string name="widget_server_none">Нет активного сервера</string>
     <string name="widget_action_start">Запустить</string>
