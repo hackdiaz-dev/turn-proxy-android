@@ -576,6 +576,8 @@
     <string name="battery_opt_off">Not allowed - the tunnel drops in sleep mode</string>
     <string name="auto_connect_title">Connect on launch</string>
     <string name="auto_connect_desc">Restore the session when the app opens if the system dropped it</string>
+    <string name="notification_speed_title">Speed in notification</string>
+    <string name="notification_speed_desc">Show live tunnel speed and traffic in the notification shade</string>
     <string name="app_section_prompts">Prompts</string>
     <string name="suppress_update_prompt_title">Do not offer updates</string>
     <string name="suppress_update_prompt_desc">Do not show the update suggestion dialog</string>
