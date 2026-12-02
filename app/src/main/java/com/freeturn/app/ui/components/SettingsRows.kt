@@ -3,6 +3,7 @@
 package com.freeturn.app.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.InteractionSource
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +34,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -142,14 +147,16 @@ fun SwitchThumbIcon(checked: Boolean) {
 
 private val iconPressMorph = Morph(MaterialShapes.Sunny, MaterialShapes.Cookie9Sided)
 
-/** Иконка строки в Sunny; при нажатии строки ([interactionSource]) морфится в Cookie. */
+/** Иконка (или аватар) строки в Sunny; при нажатии строки ([interactionSource]) морфится в Cookie. */
 @Composable
 fun SettingsRowIcon(
     iconRes: Int,
     enabled: Boolean = true,
     container: Color = MaterialTheme.colorScheme.secondaryContainer,
     tint: Color = MaterialTheme.colorScheme.onSecondaryContainer,
-    interactionSource: InteractionSource? = null
+    iconBitmap: ImageBitmap? = null,
+    interactionSource: InteractionSource? = null,
+    modifier: Modifier = Modifier
 ) {
     val alpha = if (enabled) 1f else 0.38f
     val pressed = interactionSource?.collectIsPressedAsState()?.value == true
@@ -159,18 +166,30 @@ fun SettingsRowIcon(
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "rowIconMorph"
     )
+    val shape = MorphProgressShape(iconPressMorph, progress)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(40.dp)
-            .background(container.copy(alpha = alpha), MorphProgressShape(iconPressMorph, progress)),
+            .clip(shape)
+            .background(container.copy(alpha = alpha)),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            painterResource(iconRes),
-            contentDescription = null,
-            tint = tint.copy(alpha = alpha),
-            modifier = Modifier.size(22.dp)
-        )
+        if (iconBitmap != null) {
+            Image(
+                bitmap = iconBitmap,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = alpha,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(
+                painterResource(iconRes),
+                contentDescription = null,
+                tint = tint.copy(alpha = alpha),
+                modifier = Modifier.size(22.dp)
+            )
+        }
     }
 }
 
@@ -184,6 +203,7 @@ fun SettingsEntryRow(
     enabled: Boolean = true,
     iconContainer: Color = MaterialTheme.colorScheme.secondaryContainer,
     iconTint: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    iconBitmap: ImageBitmap? = null,
     titleColorOverride: Color = Color.Unspecified,
     onClick: () -> Unit
 ) {
@@ -211,6 +231,7 @@ fun SettingsEntryRow(
             enabled = enabled,
             container = iconContainer,
             tint = iconTint,
+            iconBitmap = iconBitmap,
             interactionSource = interactionSource
         )
         Column(modifier = Modifier.weight(1f)) {

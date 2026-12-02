@@ -1,9 +1,5 @@
 package com.freeturn.app.service
 
-import com.freeturn.app.domain.proxy.TrafficStats
-import android.text.format.Formatter
-import android.os.SystemClock
-import android.os.PowerManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -12,25 +8,29 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
+import android.os.SystemClock
+import android.text.format.Formatter
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.freeturn.app.R
 import com.freeturn.app.data.config.Provider
 import com.freeturn.app.domain.proxy.ProxyPhase
 import com.freeturn.app.domain.proxy.ProxyStatus
+import com.freeturn.app.domain.proxy.TrafficStats
 import java.util.Locale
 
 /**
- * Нотификации сервиса: постоянный статус подключения и отдельный алерт ручной
- * капчи. Рисуется целиком из [ProxyStatus] - своего состояния не держит.
+ * Нотификации сервиса: постоянный статус подключения и отдельный алерт при запросе
+ * входа в аккаунт VK. Рисуется целиком из [ProxyStatus] - своего состояния не держит.
  */
 class ProxyNotifier(private val service: Service) {
 
     companion object {
         const val NOTIF_ID_FG = 1
-        private const val NOTIF_ID_CAPTCHA = 2
+        private const val NOTIF_ID_AUTH = 2
         private const val CHANNEL_PROXY = "ProxyChannel"
-        private const val CHANNEL_CAPTCHA = "CaptchaChannel"
+        private const val CHANNEL_AUTH = "AuthChannel"
         private const val TRAFFIC_NOTIFY_MS = 2_000L
 
         /**
@@ -50,8 +50,8 @@ class ProxyNotifier(private val service: Service) {
             )
             nm.createNotificationChannel(
                 NotificationChannel(
-                    CHANNEL_CAPTCHA,
-                    context.getString(R.string.notif_channel_captcha),
+                    CHANNEL_AUTH,
+                    context.getString(R.string.notif_channel_auth),
                     NotificationManager.IMPORTANCE_HIGH
                 )
             )
@@ -61,8 +61,7 @@ class ProxyNotifier(private val service: Service) {
     private var shown: ProxyStatus? = null
     private var shownTunnelMode = false
     private var shownProvider: String? = null
-    private var captchaShown = false
-    private var captchaManualShown = false
+    private var authAlertShown = false
     private var traffic: TrafficStats? = null
     private var trafficNotifiedAt = 0L
 
@@ -87,13 +86,13 @@ class ProxyNotifier(private val service: Service) {
 
     @Synchronized
     fun update(status: ProxyStatus, tunnelMode: Boolean, provider: String?) {
-        if (status.captchaUrl.isNotEmpty() && status.captchaManual) showCaptcha(manual = true)
-        else cancelCaptcha()
+        val needsAuth = status.authRequired || status.phase == ProxyPhase.AuthRequired
+        if (needsAuth) showAuthAlert() else cancelAuthAlert()
         if (status.phase != ProxyPhase.Connected || !tunnelMode) traffic = null
         val prev = shown
         if (prev != null && tunnelMode == shownTunnelMode && provider == shownProvider &&
             prev.phase == status.phase && prev.active == status.active && prev.total == status.total &&
-            prev.captchaUrl == status.captchaUrl && prev.captchaManual == status.captchaManual
+            prev.authRequired == status.authRequired
         ) {
             return
         }
@@ -122,9 +121,8 @@ class ProxyNotifier(private val service: Service) {
             connected && tunnelMode -> service.getString(R.string.tunnel_active)
             connected -> service.getString(R.string.proxy_active)
             status.phase == ProxyPhase.Error -> service.getString(R.string.notif_proxy_connect_error)
-            status.phase == ProxyPhase.Captcha && status.captchaUrl.isEmpty() -> service.getString(R.string.notif_captcha_title)
-            status.phase == ProxyPhase.Captcha && !status.captchaManual -> service.getString(R.string.notif_captcha_auto)
-            status.phase == ProxyPhase.Captcha -> service.getString(R.string.notif_captcha_manual)
+            status.phase == ProxyPhase.AuthRequired || status.authRequired ->
+                service.getString(R.string.notif_auth_required_title)
             else -> service.getString(R.string.notif_proxy_connecting)
         }
         // direct - всегда один поток: счётчик там ничего не сообщает.
@@ -173,16 +171,15 @@ class ProxyNotifier(private val service: Service) {
         ) else null
 
     /** Дедуп: пока предыдущий алерт не закрыт - повторно не шумим. */
-    private fun showCaptcha(manual: Boolean) {
-        if (captchaShown && captchaManualShown == manual) return
-        captchaShown = true
-        captchaManualShown = manual
+    private fun showAuthAlert() {
+        if (authAlertShown) return
+        authAlertShown = true
         notify(
-            NOTIF_ID_CAPTCHA,
-            NotificationCompat.Builder(service, CHANNEL_CAPTCHA)
-                .setContentTitle(service.getString(R.string.notif_captcha_title))
-                .setContentText(service.getString(if (manual) R.string.notif_captcha_manual else R.string.notif_captcha_auto))
-                .setSmallIcon(R.drawable.ic_notification_captcha)
+            NOTIF_ID_AUTH,
+            NotificationCompat.Builder(service, CHANNEL_AUTH)
+                .setContentTitle(service.getString(R.string.notif_auth_required_title))
+                .setContentText(service.getString(R.string.notif_auth_required_desc))
+                .setSmallIcon(R.drawable.ic_freeturn)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setAutoCancel(true)
@@ -191,14 +188,13 @@ class ProxyNotifier(private val service: Service) {
         )
     }
 
-    fun cancelCaptcha() {
-        if (!captchaShown) return
-        captchaShown = false
-        captchaManualShown = false
-        NotificationManagerCompat.from(service).cancel(NOTIF_ID_CAPTCHA)
+    fun cancelAuthAlert() {
+        if (!authAlertShown) return
+        authAlertShown = false
+        NotificationManagerCompat.from(service).cancel(NOTIF_ID_AUTH)
     }
 
-    // POST_NOTIFICATIONS могли отозвать: диалог капчи UI покажет и без алерта.
+    // POST_NOTIFICATIONS могли отозвать: диалог входа UI покажет и без алерта.
     private fun notify(id: Int, notification: Notification) {
         try {
             NotificationManagerCompat.from(service).notify(id, notification)
@@ -206,4 +202,3 @@ class ProxyNotifier(private val service: Service) {
         }
     }
 }
-

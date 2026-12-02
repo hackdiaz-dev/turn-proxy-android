@@ -166,7 +166,8 @@
     <string name="setup_task_state_active">In progress</string>
     <string name="setup_task_state_failed">Failed</string>
     <string name="setup_task_state_pending">Pending</string>
-    <string name="proxy_captcha_required">Captcha check</string>
+    <string name="proxy_auth_required">VK sign-in required</string>
+    <string name="proxy_auth_required_stop">VK sign-in required - tap to stop</string>
     <string name="ssh_connecting">SSH: pairing…</string>
     <string name="reconnect">Pair again</string>
     <string name="server_connection_lost_title">No connection to the server</string>
@@ -214,8 +215,6 @@
     <string name="sync_off_banner">Server sync is off. Check the settings manually.</string>
     <string name="transport_protocol">Transport</string>
     <string name="transport_protocol_desc">UDP lowers latency, TCP is more stable</string>
-    <string name="manual_captcha">Manual captcha</string>
-    <string name="manual_captcha_desc">Solve the captcha manually instead of automatic recognition</string>
     <string name="use_carrier_dns">Carrier DNS</string>
     <string name="use_carrier_dns_desc">Use the current network DNS instead of the system resolver</string>
     <string name="use_carrier_dns_overridden">Disabled: the manual DNS list above is in effect</string>
@@ -309,13 +308,9 @@
     <!-- Notifications -->
     <string name="notif_proxy_connecting">Connecting…</string>
     <string name="notif_channel_proxy">Proxy</string>
-    <string name="notif_channel_captcha">Captcha</string>
-    <string name="notif_captcha_title">Captcha check</string>
-    <string name="notif_captcha_auto">Captcha is being solved</string>
-    <string name="notif_captcha_manual">Manual CAPTCHA solving required</string>
-    <string name="advanced_captcha">Advanced CAPTCHA solving</string>
-    <string name="advanced_captcha_desc">A new way to solve CAPTCHA. In the future, it may become the default and this setting may be removed.</string>
-    <string name="advanced_captcha_disabled_manual_desc">Unavailable while manual CAPTCHA solving is enabled. The saved choice applies again when manual mode is disabled.</string>
+    <string name="notif_channel_auth">VK sign-in</string>
+    <string name="notif_auth_required_title">VK sign-in required</string>
+    <string name="notif_auth_required_desc">Open the app and sign in to your VK account to continue</string>
     <string name="notif_proxy_connect_error">Connection error</string>
     <string name="notif_proxy_vpn_permission">VPN permission required - open the app</string>
     <string name="notif_proxy_vpn_denied">VPN permission not granted - proxy not started</string>
@@ -326,11 +321,44 @@
     <string name="proxy_error_tunnel_config">Could not parse the WireGuard config: %1$s</string>
     <string name="proxy_error_tunnel_iface">Could not bring up the VPN interface: %1$s</string>
 
-    <!-- CaptchaWebViewDialog -->
-    <string name="captcha_title">Robot check</string>
-    <string name="captcha_subtitle">Complete the check to continue</string>
-    <string name="captcha_close">Close</string>
-    <string name="captcha_browser_hint">The captcha is open in an external browser. Return to the app after completing it.</string>
+    <!-- VK Account & Auth -->
+    <string name="vk_account_title">VK account</string>
+    <string name="vk_account_settings_desc">Sign in to connect via Relay</string>
+    <string name="vk_account_explanation">A VK web session is used to obtain call credentials (Relay). Data is stored locally on this device only.</string>
+    <string name="vk_account_status_active">Session active</string>
+    <string name="vk_account_status_inactive">Not signed in</string>
+    <string name="vk_account_status_required">Sign-in required</string>
+    <string name="vk_account_sign_in">Sign in with VK</string>
+    <string name="vk_account_sign_in_short">Sign in</string>
+    <string name="vk_account_relogin">Switch account</string>
+    <string name="vk_account_relogin_desc">Sign in again or refresh the VK session</string>
+    <string name="vk_account_logout">Sign out</string>
+    <string name="vk_account_logout_desc">Remove the saved VK web session</string>
+    <string name="vk_account_logout_confirm_title">Sign out of VK?</string>
+    <string name="vk_account_logout_confirm_desc">The saved VK session will be removed from this device. You will need to sign in again for the next Relay connection.</string>
+    <string name="vk_account_logout_confirm_busy_desc">The saved VK session will be removed. The active connection will ask to sign in again when credentials refresh.</string>
+    <string name="vk_account_logout_confirm_btn">Sign out</string>
+    <string name="vk_auth_title">VK sign-in</string>
+    <string name="vk_auth_subtitle">Sign in to your account</string>
+    <string name="vk_auth_verifying">Verifying session…</string>
+    <string name="vk_auth_close">Close</string>
+    <string name="vk_auth_reload">Reload page</string>
+    <string name="vk_auth_done">Verify</string>
+    <string name="vk_auth_expired_banner">Your VK session expired - sign in again to continue connecting</string>
+    <string name="vk_auth_not_finished_error">Sign-in is not finished yet - complete authorization on the VK page</string>
+    <string name="vk_auth_network_error">Could not verify session - check your network connection</string>
+    <string name="vk_auth_page_load_error">Could not load the VK sign-in page</string>
+    <string name="vk_auth_manual_action">Enter cookies manually</string>
+    <string name="vk_auth_manual_desc">Paste a Cookie header or vk_session.json</string>
+    <string name="vk_auth_manual_title">VK session cookies</string>
+    <string name="vk_auth_manual_hint">Paste the Cookie header string from vk.ru or the contents of vk_session.json.</string>
+    <string name="vk_auth_manual_label">Cookies or JSON</string>
+    <string name="vk_auth_manual_invalid">Invalid format - paste name=value pairs or valid JSON</string>
+    <string name="vk_auth_manual_rejected">Session is invalid or expired - check the cookies</string>
+    <string name="vk_banner_missing_title">Sign in to VK</string>
+    <string name="vk_banner_missing_desc">Required to connect via Relay</string>
+    <string name="vk_banner_expired_title">VK sign-in required</string>
+    <string name="vk_banner_expired_desc">Session expired - sign in to continue</string>
 
     <!-- Telegram -->
     <string name="tg_channel">Telegram channel</string>
@@ -352,6 +380,7 @@
     <string name="widget_label">FreeTurn - proxy</string>
     <string name="widget_status_on">Connected</string>
     <string name="widget_status_connecting">Connecting…</string>
+    <string name="widget_status_auth">VK sign-in</string>
     <string name="widget_status_off">Disconnected</string>
     <string name="widget_server_none">No active server</string>
     <string name="widget_action_start">Start</string>

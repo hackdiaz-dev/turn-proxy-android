@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -37,17 +38,25 @@ import com.freeturn.app.ui.components.SettingsEntryRow
 import com.freeturn.app.ui.components.SettingsGroup
 import com.freeturn.app.ui.components.SettingsGroupItem
 import com.freeturn.app.ui.components.SettingsSwitchRow
+import com.freeturn.app.ui.screens.vkauth.rememberVkAvatarBitmap
 import com.freeturn.app.viewmodel.settings.SettingsViewModel
 import com.freeturn.app.ui.theme.Spacing
+import com.freeturn.app.ui.theme.extendedColorScheme
 
-/** Корневой экран настроек (нижнее меню): серверы, приложение, продвинутые, о проекте. */
+/** Корневой экран настроек (нижнее меню): аккаунт VK, серверы, приложение, продвинутые, о проекте. */
 @Composable
 fun SettingsScreen(
+    vkSessionActive: Boolean,
+    vkDisplayName: String,
+    vkAvatarPath: String = "",
+    onOpenVkAccount: () -> Unit,
     onOpenServers: () -> Unit,
     onOpenApp: () -> Unit,
     onOpenAdvanced: () -> Unit,
     onOpenAbout: () -> Unit
 ) {
+    val extended = MaterialTheme.extendedColorScheme
+    val vkAvatar = rememberVkAvatarBitmap(if (vkSessionActive) vkAvatarPath else "")
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -74,6 +83,24 @@ fun SettingsScreen(
                     .padding(horizontal = Spacing.lg, vertical = Spacing.md),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg)
             ) {
+                SettingsCard {
+                    SettingsEntryRow(
+                        iconRes = R.drawable.person_24px,
+                        title = stringResource(R.string.vk_account_title),
+                        subtitle = if (vkSessionActive) {
+                            vkDisplayName.ifBlank { stringResource(R.string.vk_account_status_active) }
+                        } else {
+                            stringResource(R.string.vk_account_settings_desc)
+                        },
+                        iconContainer = if (vkSessionActive) extended.successContainer
+                        else MaterialTheme.colorScheme.tertiaryContainer,
+                        iconTint = if (vkSessionActive) extended.onSuccessContainer
+                        else MaterialTheme.colorScheme.onTertiaryContainer,
+                        iconBitmap = vkAvatar,
+                        onClick = onOpenVkAccount
+                    )
+                }
+
                 SettingsGroup {
                     SettingsGroupItem(0, 4) {
                         SettingsEntryRow(
@@ -120,8 +147,6 @@ fun AdvancedScreen(
     onBack: () -> Unit
 ) {
     val nerdMode by settingsViewModel.nerdMode.collectAsStateWithLifecycle()
-    val advancedCaptcha by settingsViewModel.advancedCaptcha.collectAsStateWithLifecycle()
-    val manualCaptcha by settingsViewModel.manualCaptcha.collectAsStateWithLifecycle()
     val restartServerOnSwitch by settingsViewModel.restartServerOnSwitch.collectAsStateWithLifecycle()
     val hotspotProxyEnabled by settingsViewModel.hotspotProxyEnabled.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -151,20 +176,6 @@ fun AdvancedScreen(
                     .padding(horizontal = Spacing.lg, vertical = Spacing.md),
                 verticalArrangement = Arrangement.spacedBy(Spacing.lg)
             ) {
-                SettingsCard {
-                    SettingsSwitchRow(
-                        title = stringResource(R.string.advanced_captcha),
-                        subtitle = stringResource(
-                            if (manualCaptcha) R.string.advanced_captcha_disabled_manual_desc
-                            else R.string.advanced_captcha_desc
-                        ),
-                        iconRes = R.drawable.captcha_24px,
-                        checked = advancedCaptcha && !manualCaptcha,
-                        enabled = !manualCaptcha,
-                        onCheckedChange = settingsViewModel::setAdvancedCaptcha
-                    )
-                }
-
                 SettingsCard {
                     SettingsSwitchRow(
                         title = stringResource(R.string.nerd_mode),

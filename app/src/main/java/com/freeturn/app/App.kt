@@ -81,7 +81,10 @@ class App : Application() {
     // без прогрева эта задержка достаётся первому нажатию "Запустить".
     private fun warmUpCore() {
         scope.launch(Dispatchers.IO) {
-            runCatching { engine.version }
+            runCatching {
+                engine.version
+                engine.refreshVkSession()
+            }
                 // Обычно это провал загрузки нативной библиотеки - запуск всё равно
                 // упадёт, но уже без внятной причины в логе.
                 .onFailure { log.add("Ядро не загрузилось: ${it.message}", LogLevel.Error) }

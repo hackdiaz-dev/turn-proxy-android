@@ -69,7 +69,10 @@ import com.freeturn.app.ui.util.HapticUtil
 import com.freeturn.app.data.config.Provider
 import com.freeturn.app.data.server.ServersSnapshot
 import com.freeturn.app.ui.components.ServerRow
+import com.freeturn.app.ui.components.SettingsGroup
 import com.freeturn.app.ui.components.settingsItemShape
+import com.freeturn.app.ui.screens.vkauth.rememberVkAvatarBitmap
+import com.freeturn.app.ui.theme.extendedColorScheme
 import com.freeturn.app.ui.util.pasteFromClipboard
 import com.freeturn.app.ui.util.redact
 import com.freeturn.app.ui.theme.Spacing
@@ -81,10 +84,14 @@ internal fun ServersSheetContent(
     callLink: String = "",
     // Прокси запущен - провайдер и ссылку не меняем (иначе реконнект).
     providerLocked: Boolean = false,
+    vkSessionActive: Boolean = false,
+    vkDisplayName: String = "",
+    vkAvatarPath: String = "",
     onApplyServer: (String) -> Unit = {},
     onOpenServerSettings: (String) -> Unit = {},
     onSaveCallLink: (String) -> Unit = {},
-    onSetProvider: (String) -> Unit = {}
+    onSetProvider: (String) -> Unit = {},
+    onOpenVkAccount: () -> Unit = {}
 ) {
     val active = snapshot.active
     val providerEditable = active != null && !providerLocked
@@ -140,8 +147,12 @@ internal fun ServersSheetContent(
             editable = providerEditable,
             showLockHint = active != null && providerLocked,
             callLink = callLink,
+            vkSessionActive = vkSessionActive,
+            vkDisplayName = vkDisplayName,
+            vkAvatarPath = vkAvatarPath,
             onProvider = onSetProvider,
             onEditCallLink = { showCallLinkDialog = true },
+            onOpenVkAccount = onOpenVkAccount,
             modifier = Modifier.padding(horizontal = Spacing.lg)
         )
 
@@ -196,18 +207,24 @@ internal fun ServersSheetContent(
     }
 }
 
-/** Провайдер активного сервера и ссылка звонка под ним (только relay). */
+/** Провайдер активного сервера, ссылка звонка и статус аккаунта VK (только relay). */
 @Composable
 private fun ProviderPicker(
     current: String,
     editable: Boolean,
     showLockHint: Boolean,
     callLink: String,
+    vkSessionActive: Boolean,
+    vkDisplayName: String,
+    vkAvatarPath: String,
     onProvider: (String) -> Unit,
     onEditCallLink: () -> Unit,
+    onOpenVkAccount: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val reducedMotion = LocalReducedMotion.current
+    val extended = MaterialTheme.extendedColorScheme
+    val vkAvatar = rememberVkAvatarBitmap(if (vkSessionActive) vkAvatarPath else "")
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         ConnectedChoiceRow(
             options = Provider.VALUES.map { ChoiceOption(it, providerLabel(it), providerIcon(it)) },
@@ -233,17 +250,41 @@ private fun ProviderPicker(
                 else shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) +
                     fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
         ) {
-            Surface(
-                shape = settingsItemShape(0, 1),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
-            ) {
-                SettingsEntryRow(
-                    iconRes = R.drawable.link_24px,
-                    title = stringResource(R.string.call_link_label),
-                    trailingRes = if (editable) R.drawable.edit_24px else null,
-                    enabled = editable,
-                    onClick = onEditCallLink
-                )
+            SettingsGroup {
+                Surface(
+                    shape = settingsItemShape(0, 2),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    SettingsEntryRow(
+                        iconRes = R.drawable.link_24px,
+                        title = stringResource(R.string.call_link_label),
+                        trailingRes = if (editable) R.drawable.edit_24px else null,
+                        enabled = editable,
+                        onClick = onEditCallLink
+                    )
+                }
+                Surface(
+                    shape = settingsItemShape(1, 2),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    SettingsEntryRow(
+                        iconRes = R.drawable.person_24px,
+                        title = stringResource(R.string.vk_account_title),
+                        subtitle = if (vkSessionActive) {
+                            vkDisplayName.ifBlank { stringResource(R.string.vk_account_status_active) }
+                        } else {
+                            stringResource(R.string.vk_account_status_required)
+                        },
+                        iconContainer = if (vkSessionActive) extended.successContainer
+                        else MaterialTheme.colorScheme.tertiaryContainer,
+                        iconTint = if (vkSessionActive) extended.onSuccessContainer
+                        else MaterialTheme.colorScheme.onTertiaryContainer,
+                        iconBitmap = vkAvatar,
+                        onClick = onOpenVkAccount
+                    )
+                }
             }
         }
     }

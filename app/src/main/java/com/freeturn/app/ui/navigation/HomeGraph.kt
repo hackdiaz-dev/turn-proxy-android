@@ -6,6 +6,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import com.freeturn.app.ui.screens.home.HomeScreen
 import com.freeturn.app.viewmodel.proxy.ProxyViewModel
+import com.freeturn.app.viewmodel.proxy.VkAuthViewModel
 import com.freeturn.app.viewmodel.server.ServerConfigViewModel
 import com.freeturn.app.viewmodel.settings.SettingsViewModel
 
@@ -14,7 +15,8 @@ internal fun NavGraphBuilder.homeGraph(
     navController: NavHostController,
     settingsViewModel: SettingsViewModel,
     serverConfigViewModel: ServerConfigViewModel,
-    proxyViewModel: ProxyViewModel
+    proxyViewModel: ProxyViewModel,
+    vkAuthViewModel: VkAuthViewModel
 ) {
     navigation<HomeGraph>(startDestination = Home) {
         composable<Home> { entry ->
@@ -22,6 +24,7 @@ internal fun NavGraphBuilder.homeGraph(
                 settingsViewModel = settingsViewModel,
                 serverConfigViewModel = serverConfigViewModel,
                 proxyViewModel = proxyViewModel,
+                vkAuthViewModel = vkAuthViewModel,
                 // Хаб живёт в графе настроек. Прямой navigate отсюда пушил бы settings-экраны
                 // в стек вкладки "Главная" - save/restore вкладок портится. Поэтому сперва
                 // честно переключаем вкладку, затем пушим хаб в её стек.

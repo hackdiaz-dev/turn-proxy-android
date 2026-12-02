@@ -32,6 +32,10 @@ class ProxyStore {
     private val _status = MutableStateFlow(ProxyStatus())
     val status: StateFlow<ProxyStatus> = _status.asStateFlow()
 
+    /** Наличие сохранённой веб-сессии VK (обновляется при прогреве, входе, выходе и ротации кук). */
+    private val _vkSessionActive = MutableStateFlow(false)
+    val vkSessionActive: StateFlow<Boolean> = _vkSessionActive.asStateFlow()
+
     // Ошибка именно ОТ ЯДРА, а не любая красная фаза: fail() зовут и снаружи сессии
     // (отказ от VPN-согласия в трамплине, отлуп startForegroundService), а хост по такой
     // ошибке сворачивал бы живую чужую сессию. Id сессии - ошибка из буфера могла
@@ -42,7 +46,7 @@ class ProxyStore {
     )
     val coreErrors: SharedFlow<CoreError> = _coreErrors.asSharedFlow()
 
-    private val captchaSeq = AtomicLong(0)
+    private val authPromptSeq = AtomicLong(0)
     // Поколение показанной ошибки: таймер гасит только свою. Ошибки приходят из горутин
     // Go, сервиса и UI - хранить Job и отменять его было гонкой, а ошибку от ядра,
     // пришедшую следом за fail(), чужой таймер сбрасывал досрочно.
@@ -83,7 +87,15 @@ class ProxyStore {
             } else {
                 it.connectedSince
             }
-            it.copy(phase = phase, active = active, total = total, error = error, connectedSince = connected)
+            val keepAuth = phase == ProxyPhase.AuthRequired
+            it.copy(
+                phase = phase,
+                active = active,
+                total = total,
+                error = error,
+                connectedSince = connected,
+                authRequired = if (keepAuth) it.authRequired else false
+            )
         }
     }
 
@@ -91,12 +103,24 @@ class ProxyStore {
         _status.update { it.copy(tunnelUp = up) }
     }
 
-    /** Пустой [url] - проверка завершена; manual указывает, нужен ли диалог. */
-    fun setCaptcha(url: String, manual: Boolean) {
+    fun setVkSessionActive(active: Boolean) {
+        _vkSessionActive.value = active
+    }
+
+    /** Ядро запросило вход в учётную запись VK (нет кук или сессия истекла). */
+    fun requestVkAuth() {
+        _vkSessionActive.value = false
         _status.update {
-            if (url.isBlank()) it.copy(captchaUrl = "", captchaManual = false)
-            else it.copy(captchaUrl = url, captchaManual = manual, captchaId = captchaSeq.incrementAndGet())
+            it.copy(
+                authRequired = true,
+                authPromptId = authPromptSeq.incrementAndGet()
+            )
         }
+    }
+
+    /** Запрос входа закрыт пользователем или сессия уже передана ядру. */
+    fun dismissVkAuthPrompt() {
+        _status.update { it.copy(authRequired = false) }
     }
 
     private fun scheduleErrorReset(generation: Long) {

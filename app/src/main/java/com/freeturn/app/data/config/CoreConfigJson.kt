@@ -50,9 +50,6 @@ data class CoreConfigJson(
     data class Relay(
         val links: List<String>,
         val streamsPerCred: Int,
-        val manualCaptcha: Boolean,
-        val autoCaptcha: Boolean = true,
-        val advancedCaptcha: Boolean = false,
         val platform: String,
     )
 
@@ -112,7 +109,6 @@ fun ClientConfig.toCoreJson(
     srv: ServerOpts,
     carrierDns: String? = null,
     ownClientId: String = "",
-    advancedCaptchaEnabled: Boolean = false,
 ): String {
     val dnsServers = coreDnsServers { carrierDns }
 
@@ -149,9 +145,6 @@ fun ClientConfig.toCoreJson(
                 links = listOf(callLink),
                 streamsPerCred = streamsPerCred.takeIf { it > 0 }
                     ?: ClientConfig.DEFAULT_STREAMS_PER_CRED,
-                manualCaptcha = manualCaptcha,
-                autoCaptcha = true,
-                advancedCaptcha = advancedCaptchaEnabled && !manualCaptcha,
                 platform = CoreConfigJson.PLATFORM_MOBILE,
             ),
             obf = CoreConfigJson.Obf(
