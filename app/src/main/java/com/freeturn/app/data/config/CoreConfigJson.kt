@@ -17,6 +17,8 @@ data class CoreConfigJson(
     val clientId: String,
     val subUrl: String,
     val provider: String,
+    /** `-provider-origin` ядра; только для OK - ядра без поддержки OK отвергают незнакомые поля. */
+    val providerOrigin: String? = null,
     val routes: Boolean,
     val turn: Turn,
     val proxy: Proxy,
@@ -123,6 +125,9 @@ fun ClientConfig.toCoreJson(
             // Подписок в приложении нет: узел всегда задан руками или ссылкой.
             subUrl = "",
             provider = provider,
+            providerOrigin = ProviderOrigin.OK.takeIf {
+                provider == Provider.RELAY && providerOrigin == ProviderOrigin.OK
+            },
             // Маршрутами на Android рулит VpnService.
             routes = false,
             turn = CoreConfigJson.Turn(
@@ -142,7 +147,7 @@ fun ClientConfig.toCoreJson(
                 bond = if (tcpMode && bond) true else null,
             ),
             relay = CoreConfigJson.Relay(
-                links = listOf(callLink),
+                links = listOf(activeCallLink()),
                 streamsPerCred = streamsPerCred.takeIf { it > 0 }
                     ?: ClientConfig.DEFAULT_STREAMS_PER_CRED,
                 platform = CoreConfigJson.PLATFORM_MOBILE,

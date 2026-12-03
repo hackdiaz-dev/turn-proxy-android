@@ -1,5 +1,7 @@
 package com.freeturn.app.viewmodel.share
 
+import com.freeturn.app.data.config.withCallLink
+import com.freeturn.app.data.config.ProviderOrigin
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.freeturn.app.data.AppPreferences
@@ -40,9 +42,20 @@ data class ImportUiState(
     val saveError: Boolean = false,
     val saved: Boolean = false
 ) {
+    /** Введённая ссылка с доменом не VK и не OK - ядро её не обслужит. */
+    val callLinkForeign: Boolean
+        get() = ProviderOrigin.isForeignLink(callLink)
+
+    /**
+     * Сервис реле - по домену ссылки, которая будет сохранена (вложенной или введённой).
+     * Голый код звонка - VK: все ссылки до поддержки OK были VK.
+     */
+    val providerOrigin: String
+        get() = ProviderOrigin.fromLink(callLink) ?: ProviderOrigin.VK
+
     val canConfirm: Boolean
         get() = link != null && !saving && !saved &&
-            (link.provider != Provider.RELAY || callLink.isNotBlank())
+            (link.provider != Provider.RELAY || (callLink.isNotBlank() && !callLinkForeign))
 }
 
 class ImportViewModel(
@@ -137,8 +150,8 @@ class ImportViewModel(
             ssh = SshConfig(),
             client = ClientConfig(
                 serverAddress = link.peer,
-                callLink = st.callLink.trim(),
                 provider = link.provider,
+                providerOrigin = st.providerOrigin,
                 useUdp = link.transport == "udp",
                 bond = link.bond,
                 threads = link.n.takeIf { it > 0 } ?: ClientConfig.DEFAULT_THREADS,
@@ -151,7 +164,7 @@ class ImportViewModel(
                 dnsMode = link.dnsMode.takeIf { it in DnsMode.VALUES } ?: DnsMode.AUTO,
                 customDns = DnsList.normalize(link.dnsServers),
                 localPort = link.listen.takeIf(HostPort::isValid) ?: ClientConfig.DEFAULT_LOCAL_PORT
-            ),
+            ).withCallLink(st.providerOrigin, st.callLink),
             opts = ServerOpts(
                 obfProfile = link.obfProfile.ifBlank { ObfProfile.NONE },
                 obfKey = link.obfKey,

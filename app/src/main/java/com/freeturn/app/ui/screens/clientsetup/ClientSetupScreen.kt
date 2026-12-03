@@ -5,6 +5,9 @@
 
 package com.freeturn.app.ui.screens.clientsetup
 
+import com.freeturn.app.data.config.withCallLink
+import com.freeturn.app.data.config.callLinkFor
+import com.freeturn.app.data.config.activeCallLink
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -85,7 +88,9 @@ fun ClientSetupScreen(
     // remember (не rememberSaveable), чтобы не восстанавливать stale-поля из bundle.
     val fieldsKey = serverId ?: snapshot.activeId
     var serverAddress by remember(fieldsKey) { mutableStateOf(saved.serverAddress) }
-    var callLink       by remember(fieldsKey) { mutableStateOf(saved.callLink) }
+    var callLink       by remember(fieldsKey) { mutableStateOf(saved.activeCallLink()) }
+    // Чья ссылка сейчас в поле: сохраняем её только в этот сервис.
+    var linkOrigin     by remember(fieldsKey) { mutableStateOf(saved.providerOrigin) }
     var threads      by remember(fieldsKey) { mutableFloatStateOf(saved.threads.toFloat()) }
     var streamsPerCred by remember(fieldsKey) { mutableFloatStateOf(saved.streamsPerCred.toFloat()) }
     var localPort    by remember(fieldsKey) { mutableStateOf(saved.localPort) }
@@ -98,7 +103,8 @@ fun ClientSetupScreen(
     LaunchedEffect(fieldsKey, saved) {
         if (fieldsDirty) return@LaunchedEffect
         serverAddress = saved.serverAddress
-        callLink = saved.callLink
+        callLink = saved.activeCallLink()
+        linkOrigin = saved.providerOrigin
         threads = saved.threads.toFloat()
         streamsPerCred = saved.streamsPerCred.toFloat()
         localPort = saved.localPort
@@ -115,21 +121,34 @@ fun ClientSetupScreen(
         }
     }
 
-    fun persistFields() {
-        clientEdit { current ->
-            current.copy(
-                serverAddress = serverAddress.trim(),
-                callLink        = callLink.trim(),
-                threads       = threads.roundToInt(),
-                streamsPerCred = streamsPerCred.roundToInt(),
-                localPort     = localPort.trim(),
-                magicTurn     = magicTurn.trim(),
-                customDns     = customDns.trim()
-            )
-        }
-    }
+    fun applyFields(current: ClientConfig): ClientConfig =
+        current.withCallLink(linkOrigin, callLink).copy(
+            serverAddress = serverAddress.trim(),
+            threads       = threads.roundToInt(),
+            streamsPerCred = streamsPerCred.roundToInt(),
+            localPort     = localPort.trim(),
+            magicTurn     = magicTurn.trim(),
+            customDns     = customDns.trim()
+        )
+
+    fun persistFields() = clientEdit(::applyFields)
 
     var pendingSave by remember(fieldsKey) { mutableStateOf(false) }
+
+    /**
+     * Смена сервиса: несохранённая правка ссылки уходит в прежний сервис тем же
+     * обновлением, что и смена, - отложенное сохранение не перепишет чужую ссылку.
+     */
+    fun switchOrigin(origin: String) {
+        val flushed = fieldsDirty
+        clientEdit { current ->
+            (if (flushed) applyFields(current) else current).copy(providerOrigin = origin)
+        }
+        callLink = saved.callLinkFor(origin)
+        linkOrigin = origin
+        pendingSave = false
+        fieldsDirty = false
+    }
     LaunchedEffect(
         fieldsKey, serverAddress, callLink, threads, streamsPerCred, localPort, magicTurn, customDns
     ) {
@@ -185,6 +204,8 @@ fun ClientSetupScreen(
                     serverAddress = serverAddress,
                     onServerAddress = { serverAddress = it; fieldsDirty = true },
                     showCallLink = saved.provider == Provider.RELAY,
+                    providerOrigin = linkOrigin,
+                    onProviderOrigin = ::switchOrigin,
                     callLink = callLink,
                     onCallLink = { callLink = it; fieldsDirty = true },
                     localPort = localPort,

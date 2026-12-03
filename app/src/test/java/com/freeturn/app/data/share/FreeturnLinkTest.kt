@@ -1,6 +1,7 @@
 package com.freeturn.app.data.share
 
 import com.freeturn.app.data.config.KcpProfile
+import com.freeturn.app.data.config.ProviderOrigin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -80,7 +81,7 @@ class FreeturnLinkTest {
             dnsMode = "doh",
             dnsServers = "8.8.8.8,8.8.4.4",
             name = "Тест Юзер",
-            callLink = "https://call.example/call/abc",
+            callLink = "https://vk.ru/call/abc",
             wgConf = wgConf
         )
         assertEquals(original, FreeturnLink.parse(original.encode()).getOrThrow())
@@ -89,7 +90,7 @@ class FreeturnLinkTest {
     @Test
     fun `timing and call link follow go field order`() {
         val goldenJson = """{"v":1,"provider":"vk","peer":"1.2.3.4:56000","obf":"rtpopus",""" +
-            """"key":"${"00".repeat(32)}","timing":20,"name":"Papa","vk":"https://call.example/call/join/x"}"""
+            """"key":"${"00".repeat(32)}","timing":20,"name":"Papa","vk":"https://vk.ru/call/join/x"}"""
         val golden = "freeturn://" + Base64.getUrlEncoder().withoutPadding()
             .encodeToString(goldenJson.toByteArray(Charsets.UTF_8))
 
@@ -100,7 +101,7 @@ class FreeturnLinkTest {
             obfKey = "00".repeat(32),
             obfTimingMs = 20,
             name = "Papa",
-            callLink = "https://call.example/call/join/x"
+            callLink = "https://vk.ru/call/join/x"
         )
         assertEquals(golden, link.encode())
     }
@@ -168,4 +169,23 @@ class FreeturnLinkTest {
     private fun b64Link(json: String): String =
         "freeturn://" + Base64.getUrlEncoder().withoutPadding()
             .encodeToString(json.toByteArray(Charsets.UTF_8))
+
+    @Test
+    fun `old-format link - service comes from call link domain`() {
+        // Формат не менялся: provider "vk" = реле, ссылка - в поле vk.
+        val okLink = FreeturnLink(provider = "vk", peer = "1.2.3.4:56000", callLink = "https://ok.ru/joincall/abc")
+        assertEquals(ProviderOrigin.OK, FreeturnLink.parse(okLink.encode()).getOrThrow().providerOrigin)
+
+        val vkLink = FreeturnLink(provider = "vk", peer = "1.2.3.4:56000", callLink = "https://vk.com/call/join/abc")
+        assertEquals(ProviderOrigin.VK, FreeturnLink.parse(vkLink.encode()).getOrThrow().providerOrigin)
+
+        // Старая ссылка без звонка разбирается как раньше.
+        assertEquals(null, FreeturnLink.parse(goldenMinimal).getOrThrow().providerOrigin)
+    }
+
+    @Test
+    fun `foreign call link domain is rejected`() {
+        val bad = FreeturnLink(provider = "vk", peer = "1.2.3.4:56000", callLink = "https://evil.com/joincall/abc")
+        assertTrue(FreeturnLink.parse(bad.encode()).isFailure)
+    }
 }

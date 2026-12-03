@@ -1,5 +1,7 @@
 package com.freeturn.app.viewmodel.server
 
+import com.freeturn.app.data.config.withCallLink
+import com.freeturn.app.data.config.ProviderOrigin
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -113,7 +115,11 @@ class ServerConfigViewModel(
         }
     }
 
-    fun setActiveCallLink(link: String) = updateActiveClient { it.copy(callLink = link.trim()) }
+    /** Ссылка уходит в выбранный сервис; ссылку другого сервиса не трогаем. */
+    fun setActiveCallLink(link: String) = updateActiveClient { it.withCallLink(it.providerOrigin, link) }
+
+    fun setActiveProviderOrigin(origin: String) =
+        updateActiveClient { it.copy(providerOrigin = ProviderOrigin.normalize(origin)) }
 
     fun setActiveProvider(provider: String) = updateActiveClient { it.copy(provider = provider) }
 

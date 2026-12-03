@@ -616,4 +616,8 @@
     <string name="v5_setup_notice_title">Upgrading to FreeTurn 5</string>
     <string name="v5_setup_notice_message">Version 5 is not compatible with your previous setup: the servers and connection profiles you added will not work and have to be set up from scratch.\n\nAdd your server again or import a new connection link in the Connection (+) tab, then review your VPN and split tunneling settings.\n\nThis message is shown once.</string>
     <string name="v5_setup_notice_confirm">Got it</string>
+    <string name="provider_origin_title">Call provider</string>
+    <string name="provider_origin_vk">VK (vk.ru)</string>
+    <string name="provider_origin_ok">OK (ok.ru)</string>
+    <string name="import_call_link_unsupported">The call link must point to vk.ru or ok.ru</string>
 </resources>

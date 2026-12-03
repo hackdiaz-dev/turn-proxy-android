@@ -1,5 +1,6 @@
 package com.freeturn.app.service
 
+import com.freeturn.app.data.config.activeCallLink
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -209,7 +210,7 @@ class ProxyService : VpnService() {
         val startReason = if (fresh) "команда START" else "возврат сервиса"
         log.add("Сессия $session: запуск ($startReason), pid=${android.os.Process.myPid()}")
 
-        if (cfg.serverAddress.isBlank() || (cfg.provider == Provider.RELAY && cfg.callLink.isBlank())) {
+        if (cfg.serverAddress.isBlank() || (cfg.provider == Provider.RELAY && cfg.activeCallLink().isBlank())) {
             fail(getString(R.string.proxy_error_not_configured))
             return
         }

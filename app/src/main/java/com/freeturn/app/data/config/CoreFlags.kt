@@ -29,6 +29,55 @@ object Provider {
     val VALUES = listOf(RELAY, DIRECT)
 }
 
+/**
+ * Сервис звонков, через TURN-реле которого идёт режим [Provider.RELAY]
+ * (`providerOrigin` в config.ClientJSON = `-provider-origin` ядра).
+ * VK требует веб-сессию аккаунта, OK входит в звонок гостем.
+ */
+object ProviderOrigin {
+    const val VK = "vk.ru"
+    const val OK = "ok.ru"
+    val VALUES = listOf(VK, OK)
+
+    /** По умолчанию - VK, как до поддержки OK. */
+    const val DEFAULT = VK
+
+    /** Конфиги до поддержки OK были только VK: пустое и незнакомое значение - VK. */
+    fun normalize(raw: String?): String = if (raw == OK) OK else VK
+
+    private val VK_HOSTS = listOf("vk.ru", "vk.com")
+    private val OK_HOSTS = listOf("ok.ru", "odnoklassniki.ru")
+
+    /**
+     * Хост ссылки на звонок: разбор URI, а не поиск подстроки. Ссылка без схемы
+     * читается как `host/path`. null - не URL (например, голый код звонка).
+     */
+    fun hostOf(raw: String): String? {
+        val s = raw.trim()
+        if (s.isEmpty() || s.any { it.isWhitespace() }) return null
+        val uri = runCatching { java.net.URI(if ("://" in s) s else "https://$s") }.getOrNull()
+            ?: return null
+        if (uri.scheme?.lowercase() !in setOf("https", "http")) return null
+        val host = uri.host?.lowercase()?.trimEnd('.') ?: return null
+        // У кода звонка нет точек; у домена - есть.
+        return host.takeIf { '.' in it }
+    }
+
+    /** Сервис по домену ссылки: точное совпадение хоста или поддомен. null - не VK и не OK. */
+    fun fromLink(raw: String): String? {
+        val host = hostOf(raw) ?: return null
+        fun matches(hosts: List<String>) = hosts.any { host == it || host.endsWith(".$it") }
+        return when {
+            matches(VK_HOSTS) -> VK
+            matches(OK_HOSTS) -> OK
+            else -> null
+        }
+    }
+
+    /** Ссылка с доменом, но не VK и не OK - такую ядро не обслужит. */
+    fun isForeignLink(raw: String): Boolean = hostOf(raw) != null && fromLink(raw) == null
+}
+
 object ObfProfile {
     const val NONE = "none"
     const val RTPOPUS = "rtpopus"

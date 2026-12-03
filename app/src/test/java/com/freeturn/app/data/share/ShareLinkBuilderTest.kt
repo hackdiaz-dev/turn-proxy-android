@@ -150,18 +150,18 @@ class ShareLinkBuilderTest {
 
     @Test
     fun `call link stays out of the link by default`() {
-        val srv = server(callLink = "https://call.example/call/abc")
+        val srv = server(callLink = "https://vk.ru/call/abc")
         val link = FreeturnLink.parse(ShareLinkBuilder.build(srv, ShareInfo(), "u", null)).getOrThrow()
         assertEquals("", link.callLink)
     }
 
     @Test
     fun `call link from the field carried over`() {
-        val srv = server(callLink = " https://call.example/call/abc ")
+        val srv = server(callLink = " https://vk.ru/call/abc ")
         val link = FreeturnLink.parse(
-            ShareLinkBuilder.build(srv, ShareInfo(), "u", null, callLink = " https://call.example/call/own ")
+            ShareLinkBuilder.build(srv, ShareInfo(), "u", null, callLink = " https://vk.ru/call/own ")
         ).getOrThrow()
-        assertEquals("https://call.example/call/own", link.callLink)
+        assertEquals("https://vk.ru/call/own", link.callLink)
     }
 
     @Test

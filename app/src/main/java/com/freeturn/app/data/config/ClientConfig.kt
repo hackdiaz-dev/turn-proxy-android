@@ -1,9 +1,29 @@
 package com.freeturn.app.data.config
 
+/** Ссылка сервиса [origin]; у VK и OK свои ссылки, они не смешиваются. */
+fun ClientConfig.callLinkFor(origin: String): String =
+    (if (origin == ProviderOrigin.OK) okCallLink else callLink).trim()
+
+/** Ссылка выбранного сервиса - её видит UI и получает ядро. */
+fun ClientConfig.activeCallLink(): String = callLinkFor(providerOrigin)
+
+/** Заменяет ссылку сервиса [origin], не трогая ссылку другого сервиса. */
+fun ClientConfig.withCallLink(origin: String, link: String): ClientConfig =
+    if (origin == ProviderOrigin.OK) copy(okCallLink = link.trim()) else copy(callLink = link.trim())
+
+/** Аккаунт VK нужен только реле VK; OK и direct обходятся без него. */
+val ClientConfig.needsVkAccount: Boolean
+    get() = provider == Provider.RELAY && providerOrigin == ProviderOrigin.VK
+
 data class ClientConfig(
     val serverAddress: String = "",
+    /** Ссылка VK. */
     val callLink: String = "",
     val provider: String = Provider.RELAY,
+    /** Сервис реле ([ProviderOrigin]); имеет смысл только при [Provider.RELAY]. */
+    val providerOrigin: String = ProviderOrigin.DEFAULT,
+    /** Ссылка OK Calls. */
+    val okCallLink: String = "",
     val threads: Int = DEFAULT_THREADS,
     val streamsPerCred: Int = DEFAULT_STREAMS_PER_CRED,
     val useUdp: Boolean = false,

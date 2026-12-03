@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.freeturn.app.R
+import com.freeturn.app.ui.components.ProviderOriginSelector
 import com.freeturn.app.ui.components.ChoiceOption
 import com.freeturn.app.ui.components.ConnectedChoiceRow
 import com.freeturn.app.ui.components.SettingsEntryRow
@@ -67,6 +68,7 @@ import com.freeturn.app.ui.components.providerLabel
 import com.freeturn.app.ui.theme.LocalReducedMotion
 import com.freeturn.app.ui.util.HapticUtil
 import com.freeturn.app.data.config.Provider
+import com.freeturn.app.data.config.ProviderOrigin
 import com.freeturn.app.data.server.ServersSnapshot
 import com.freeturn.app.ui.components.ServerRow
 import com.freeturn.app.ui.components.SettingsGroup
@@ -87,10 +89,13 @@ internal fun ServersSheetContent(
     vkSessionActive: Boolean = false,
     vkDisplayName: String = "",
     vkAvatarPath: String = "",
+    /** Сервис реле активного сервера ([ProviderOrigin]). */
+    providerOrigin: String = ProviderOrigin.DEFAULT,
     onApplyServer: (String) -> Unit = {},
     onOpenServerSettings: (String) -> Unit = {},
     onSaveCallLink: (String) -> Unit = {},
     onSetProvider: (String) -> Unit = {},
+    onSetProviderOrigin: (String) -> Unit = {},
     onOpenVkAccount: () -> Unit = {}
 ) {
     val active = snapshot.active
@@ -144,6 +149,7 @@ internal fun ServersSheetContent(
 
         ProviderPicker(
             current = active?.client?.provider ?: Provider.RELAY,
+            origin = providerOrigin,
             editable = providerEditable,
             showLockHint = active != null && providerLocked,
             callLink = callLink,
@@ -151,6 +157,7 @@ internal fun ServersSheetContent(
             vkDisplayName = vkDisplayName,
             vkAvatarPath = vkAvatarPath,
             onProvider = onSetProvider,
+            onOrigin = onSetProviderOrigin,
             onEditCallLink = { showCallLinkDialog = true },
             onOpenVkAccount = onOpenVkAccount,
             modifier = Modifier.padding(horizontal = Spacing.lg)
@@ -207,10 +214,14 @@ internal fun ServersSheetContent(
     }
 }
 
-/** Провайдер активного сервера, ссылка звонка и статус аккаунта VK (только relay). */
+/**
+ * Провайдер активного сервера; в relay - ссылка звонка, сервис звонков (VK / OK)
+ * и, только для VK, статус аккаунта VK.
+ */
 @Composable
 private fun ProviderPicker(
     current: String,
+    origin: String,
     editable: Boolean,
     showLockHint: Boolean,
     callLink: String,
@@ -218,6 +229,7 @@ private fun ProviderPicker(
     vkDisplayName: String,
     vkAvatarPath: String,
     onProvider: (String) -> Unit,
+    onOrigin: (String) -> Unit,
     onEditCallLink: () -> Unit,
     onOpenVkAccount: () -> Unit,
     modifier: Modifier = Modifier
@@ -251,8 +263,11 @@ private fun ProviderPicker(
                     fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
         ) {
             SettingsGroup {
+                // Аккаунт VK - только у VK: OK входит в звонок гостем.
+                val vk = origin == ProviderOrigin.VK
+                val rows = if (vk) 3 else 2
                 Surface(
-                    shape = settingsItemShape(0, 2),
+                    shape = settingsItemShape(0, rows),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -265,7 +280,14 @@ private fun ProviderPicker(
                     )
                 }
                 Surface(
-                    shape = settingsItemShape(1, 2),
+                    shape = settingsItemShape(1, rows),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ProviderOriginSelector(current = origin, enabled = editable, onSelect = onOrigin)
+                }
+                if (vk) Surface(
+                    shape = settingsItemShape(2, rows),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     modifier = Modifier.fillMaxWidth()
                 ) {

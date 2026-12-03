@@ -5,6 +5,7 @@ import com.freeturn.app.data.config.DnsMode
 import com.freeturn.app.data.config.KcpProfile
 import com.freeturn.app.data.config.ObfProfile
 import com.freeturn.app.data.config.Provider
+import com.freeturn.app.data.config.ProviderOrigin
 import com.freeturn.app.data.config.ProxyMode
 import com.freeturn.app.data.config.SplitTunnelMode
 import com.freeturn.app.data.config.SshConfig
@@ -57,6 +58,8 @@ internal object ServerJson {
         put("client", JSONObject().apply {
             put("serverAddress", p.client.serverAddress)
             put("callLink", p.client.callLink)
+            put("providerOrigin", p.client.providerOrigin)
+            put("okCallLink", p.client.okCallLink)
             put("provider", p.client.provider)
             put("threads", p.client.threads)
             put("streamsPerCred", p.client.streamsPerCred)
@@ -115,6 +118,9 @@ internal object ServerJson {
             client = ClientConfig(
                 serverAddress = cliO.optString("serverAddress"),
                 callLink = cliO.optString("callLink"),
+                // Конфиги до поддержки OK - VK.
+                providerOrigin = ProviderOrigin.normalize(cliO.optString("providerOrigin")),
+                okCallLink = cliO.optString("okCallLink"),
                 provider = cliO.optString("provider", Provider.RELAY).let {
                     if (it in Provider.VALUES) it else Provider.RELAY
                 },

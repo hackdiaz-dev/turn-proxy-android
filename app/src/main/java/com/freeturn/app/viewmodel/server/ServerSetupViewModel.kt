@@ -1,5 +1,7 @@
 package com.freeturn.app.viewmodel.server
 
+import com.freeturn.app.data.config.withCallLink
+import com.freeturn.app.data.config.ProviderOrigin
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -299,14 +301,17 @@ class ServerSetupViewModel(
     private fun buildServer(cfg: SshConfig, c: SetupConfigDraft, r: ApplyResult): Server = Server(
         name = serverName,
         ssh = cfg,
-        client = ClientConfig(
-            serverAddress = "${cfg.ip}:${c.listenPort}",
-            callLink = c.callLink.trim(),
-            tunnelTransport = if (r.ownerConf.isNotBlank()) TunnelTransport.WIREGUARD
-                else TunnelTransport.NONE,
-            wireGuardConfig = r.ownerConf,
-            clientId = r.ownerClientId
-        ),
+        // Сервис - по домену введённой ссылки; голый код или пусто - по умолчанию.
+        client = (ProviderOrigin.fromLink(c.callLink) ?: ProviderOrigin.DEFAULT).let { origin ->
+            ClientConfig(
+                serverAddress = "${cfg.ip}:${c.listenPort}",
+                providerOrigin = origin,
+                tunnelTransport = if (r.ownerConf.isNotBlank()) TunnelTransport.WIREGUARD
+                    else TunnelTransport.NONE,
+                wireGuardConfig = r.ownerConf,
+                clientId = r.ownerClientId
+            ).withCallLink(origin, c.callLink)
+        },
         proxyListen = "0.0.0.0:${c.listenPort}",
         proxyConnect = if (c.ownWg) "127.0.0.1:${c.wgPort}" else c.connect.trim(),
         opts = ServerOpts(

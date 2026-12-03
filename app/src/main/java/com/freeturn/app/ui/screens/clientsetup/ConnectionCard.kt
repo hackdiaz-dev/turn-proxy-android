@@ -1,5 +1,6 @@
 package com.freeturn.app.ui.screens.clientsetup
 
+import com.freeturn.app.ui.components.ProviderOriginSelector
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -18,6 +19,8 @@ internal fun ConnectionCard(
     serverAddress: String,
     onServerAddress: (String) -> Unit,
     showCallLink: Boolean,
+    providerOrigin: String,
+    onProviderOrigin: (String) -> Unit,
     callLink: String,
     onCallLink: (String) -> Unit,
     localPort: String,
@@ -38,6 +41,8 @@ internal fun ConnectionCard(
             )
         }
         if (showCallLink) {
+            SettingsRowDivider()
+            ProviderOriginSelector(current = providerOrigin, enabled = true, onSelect = onProviderOrigin)
             SettingsRowDivider()
             SettingsFieldSlot {
                 LabeledTextField(

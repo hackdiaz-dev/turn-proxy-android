@@ -1,5 +1,6 @@
 package com.freeturn.app.data.share
 
+import com.freeturn.app.data.config.ProviderOrigin
 import com.freeturn.app.data.config.KcpProfile
 import org.json.JSONObject
 import java.util.Base64
@@ -30,6 +31,14 @@ data class FreeturnLink(
     val callLink: String = "",
     val wgConf: String = ""
 ) {
+    /**
+     * Сервис звонка по домену вложенной ссылки (vk.ru/vk.com -> VK, ok.ru -> OK).
+     * Формат ссылки не менялся: `provider` = "vk" значит реле, ссылка лежит в поле `vk`,
+     * поэтому сервис определяется доменом - и для ссылок старых версий тоже.
+     * null - ссылки нет или это голый код звонка.
+     */
+    val providerOrigin: String? get() = ProviderOrigin.fromLink(callLink)
+
     fun encode(): String {
         val sb = StringBuilder("{")
         sb.field("v", VERSION.toString())
@@ -77,6 +86,9 @@ data class FreeturnLink(
             require(provider.isNotEmpty()) { "missing provider" }
             val peer = o.optString("peer")
             require(peer.isNotEmpty()) { "missing peer" }
+            val callLink = o.optString("vk")
+            // Чужой домен ядро не обслужит: такую ссылку не импортируем.
+            require(!ProviderOrigin.isForeignLink(callLink)) { "unsupported call link domain" }
             FreeturnLink(
                 provider = provider,
                 peer = peer,
@@ -94,7 +106,7 @@ data class FreeturnLink(
                 dnsServers = o.optString("dnss"),
                 kcp = o.optJSONObject("kcp")?.let(::parseKcp),
                 name = o.optString("name"),
-                callLink = o.optString("vk"),
+                callLink = callLink,
                 wgConf = o.optString("wg")
             )
         }

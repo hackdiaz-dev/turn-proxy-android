@@ -153,11 +153,15 @@ fun ImportSheet(
                     supportingText = {
                         Text(
                             stringResource(
-                                if (link.callLink.isNotBlank()) R.string.import_call_link_from_owner
-                                else R.string.import_call_link_helper
+                                when {
+                                    state.callLinkForeign -> R.string.import_call_link_unsupported
+                                    link.callLink.isNotBlank() -> R.string.import_call_link_from_owner
+                                    else -> R.string.import_call_link_helper
+                                }
                             )
                         )
                     },
+                    isError = state.callLinkForeign,
                     singleLine = true,
                     enabled = !state.saving,
                     modifier = Modifier.fillMaxWidth()

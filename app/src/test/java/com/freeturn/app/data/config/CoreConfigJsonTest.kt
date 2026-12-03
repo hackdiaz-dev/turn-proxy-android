@@ -32,7 +32,7 @@ class CoreConfigJsonTest {
 
     private val base = ClientConfig(
         serverAddress = "1.2.3.4:56000",
-        callLink = "https://call.example/x",
+        callLink = "https://vk.ru/x",
         clientId = "0123456789abcdef0123456789abcdef",
     )
 

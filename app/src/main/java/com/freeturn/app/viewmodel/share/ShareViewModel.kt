@@ -1,5 +1,6 @@
 package com.freeturn.app.viewmodel.share
 
+import com.freeturn.app.data.config.activeCallLink
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -47,7 +48,8 @@ data class ShareUiState(
 
     val localOnly: Boolean get() = selectedServer?.ssh?.ip?.isBlank() == true
 
-    val ownerCallLink: String get() = selectedServer?.client?.callLink?.trim().orEmpty()
+    /** Ссылка выбранного сервиса (VK или OK): по её домену получатель узнает провайдера. */
+    val ownerCallLink: String get() = selectedServer?.client?.activeCallLink().orEmpty()
 
     val sharedCallLink: String get() = if (shareCallLink) callLinkToShare.trim() else ""
 
