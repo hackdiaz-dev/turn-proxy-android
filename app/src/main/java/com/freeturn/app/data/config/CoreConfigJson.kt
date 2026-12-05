@@ -122,7 +122,7 @@ fun ClientConfig.toCoreJson(
             clientId = clientId.ifBlank { ownClientId },
             // Подписок в приложении нет: узел всегда задан руками или ссылкой.
             subUrl = "",
-            provider = provider,
+            provider = if (usesWorkspace) "workspace" else provider,
             // Маршрутами на Android рулит VpnService.
             routes = false,
             turn = CoreConfigJson.Turn(

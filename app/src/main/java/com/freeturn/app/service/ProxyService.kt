@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import com.freeturn.app.ui.screens.captcha.AutomaticCaptchaWebViewHostController
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -382,8 +383,16 @@ class ProxyService : VpnService() {
     }
 
     /** Нотификация ведётся тем же состоянием, что видит UI. */
+    private var autoCaptchaActive = false
+
     private suspend fun observeStatus() {
         store.status.collect { status ->
+            if (status.busy && status.captchaUrl.isNotBlank()) {
+                AutomaticCaptchaWebViewHostController.show(this@ProxyService, status.captchaUrl, status.captchaId)
+            } else if (autoCaptchaActive) {
+                AutomaticCaptchaWebViewHostController.clear()
+            }
+            autoCaptchaActive = status.busy && status.captchaUrl.isNotBlank()
             // После решения об остановке молчим: нотификация уже снята.
             if (stopping.get()) return@collect
             notifier.update(status, tunnelMode, provider)
@@ -484,6 +493,8 @@ class ProxyService : VpnService() {
 
     @Synchronized
     private fun teardown(reason: String) {
+        AutomaticCaptchaWebViewHostController.clear()
+        store.setCaptcha("")
         val session = this.session
         notifier.cancelAuthAlert()
         // Причина обязательна: по логу после гибернации надо отличать команду пользователя

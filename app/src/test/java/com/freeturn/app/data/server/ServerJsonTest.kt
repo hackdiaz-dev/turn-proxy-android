@@ -11,6 +11,22 @@ import org.junit.Test
 class ServerJsonTest {
 
     @Test
+    fun `relay selection and both links survive reload of legacy workspace profile`() {
+        val link = "https://calls.myteam.mail.ru/join/WorkspaceInvite"
+        val legacy = ServerJson.decodeList("""[{"id":"legacy","client":{"callLink":"$link"}}]""").single()
+        assertEquals(true, legacy.client.usesWorkspace)
+        val vk = legacy.client.selectWorkspace(false).withCallLink("https://vk.com/call/VkInvite")
+        val decoded = ServerJson.decodeList(ServerJson.encodeList(listOf(legacy.copy(client = vk)))).single().client
+        assertEquals(true, decoded.requiresVkAccount)
+        assertEquals(vk.callLink, decoded.callLink)
+        assertEquals(link, decoded.selectWorkspace(true).callLink)
+        val workspace = decoded.selectWorkspace(true)
+        val reloaded = ServerJson.decodeList(ServerJson.encodeList(listOf(legacy.copy(client = workspace)))).single().client
+        assertEquals(true, reloaded.usesWorkspace)
+        assertEquals(vk.callLink, reloaded.selectWorkspace(false).callLink)
+    }
+
+    @Test
     fun `bond persists and old profiles keep it disabled`() {
         val server = Server(name = "bond", client = ClientConfig(bond = true))
         val decoded = ServerJson.decodeList(ServerJson.encodeList(listOf(server))).single()

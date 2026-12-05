@@ -40,6 +40,26 @@ class CoreConfigJsonTest {
         Json.parseToJsonElement(cfg.toCoreJson(srv, carrierDns)).jsonObject
 
     @Test
+    fun relaySelectionRestoresEachLinkAndRoutesToItsProvider() {
+        val vk = base.copy(callLink = "https://vk.com/call/VkInvite")
+        val workspace = vk.selectWorkspace(true)
+        assertEquals("", workspace.callLink)
+        assertFalse(workspace.requiresVkAccount)
+        assertEquals("workspace", parse(workspace)["provider"]!!.jsonPrimitive.content)
+
+        val configured = workspace.withCallLink("https://calls.myteam.mail.ru/join/WorkspaceInvite")
+        val restoredVk = configured.selectWorkspace(false)
+        assertTrue(restoredVk.requiresVkAccount)
+        assertEquals(vk.callLink, restoredVk.callLink)
+        assertEquals(Provider.RELAY, parse(restoredVk)["provider"]!!.jsonPrimitive.content)
+        assertEquals(configured.callLink, restoredVk.selectWorkspace(true).callLink)
+
+        // Editing a link through the existing settings screen also updates the selection.
+        assertTrue(configured.withCallLink(vk.callLink).requiresVkAccount)
+        assertEquals(configured.callLink, restoredVk.withCallLink(configured.callLink).callLink)
+    }
+
+    @Test
     fun mapsFlatFields() {
         val o = parse(base)
         assertEquals("1.2.3.4:56000", o["peer"]!!.jsonPrimitive.content)
@@ -47,6 +67,17 @@ class CoreConfigJsonTest {
         // Маршрутами рулит VpnService, подписок в приложении нет.
         assertEquals(false, o["routes"]!!.jsonPrimitive.content.toBoolean())
         assertEquals("", o["subUrl"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun workspaceInviteSelectsGuestProvider() {
+        val workspace = base.copy(callLink = "https://calls.myteam.mail.ru/join/Test_Code-1")
+        assertFalse(workspace.requiresVkAccount)
+        assertEquals("workspace", parse(workspace)["provider"]!!.jsonPrimitive.content)
+        val lookalike = workspace.copy(callLink = "https://calls.myteam.mail.ru.example/join/Test_Code-1")
+        assertTrue(lookalike.requiresVkAccount)
+        assertEquals(Provider.RELAY, parse(lookalike)["provider"]!!.jsonPrimitive.content)
+        assertEquals(Provider.DIRECT, parse(workspace.copy(provider = Provider.DIRECT))["provider"]!!.jsonPrimitive.content)
     }
 
     @Test

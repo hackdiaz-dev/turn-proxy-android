@@ -91,6 +91,7 @@ internal fun ServersSheetContent(
     onOpenServerSettings: (String) -> Unit = {},
     onSaveCallLink: (String) -> Unit = {},
     onSetProvider: (String) -> Unit = {},
+    onSetWorkspace: (Boolean) -> Unit = {},
     onOpenVkAccount: () -> Unit = {}
 ) {
     val active = snapshot.active
@@ -146,11 +147,12 @@ internal fun ServersSheetContent(
             current = active?.client?.provider ?: Provider.RELAY,
             editable = providerEditable,
             showLockHint = active != null && providerLocked,
-            callLink = callLink,
+            usesWorkspace = active?.client?.usesWorkspace == true,
             vkSessionActive = vkSessionActive,
             vkDisplayName = vkDisplayName,
             vkAvatarPath = vkAvatarPath,
             onProvider = onSetProvider,
+            onWorkspace = onSetWorkspace,
             onEditCallLink = { showCallLinkDialog = true },
             onOpenVkAccount = onOpenVkAccount,
             modifier = Modifier.padding(horizontal = Spacing.lg)
@@ -213,11 +215,12 @@ private fun ProviderPicker(
     current: String,
     editable: Boolean,
     showLockHint: Boolean,
-    callLink: String,
+    usesWorkspace: Boolean,
     vkSessionActive: Boolean,
     vkDisplayName: String,
     vkAvatarPath: String,
     onProvider: (String) -> Unit,
+    onWorkspace: (Boolean) -> Unit,
     onEditCallLink: () -> Unit,
     onOpenVkAccount: () -> Unit,
     modifier: Modifier = Modifier
@@ -250,40 +253,51 @@ private fun ProviderPicker(
                 else shrinkVertically(MaterialTheme.motionScheme.fastSpatialSpec()) +
                     fadeOut(MaterialTheme.motionScheme.fastEffectsSpec())
         ) {
-            SettingsGroup {
-                Surface(
-                    shape = settingsItemShape(0, 2),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    SettingsEntryRow(
-                        iconRes = R.drawable.link_24px,
-                        title = stringResource(R.string.call_link_label),
-                        trailingRes = if (editable) R.drawable.edit_24px else null,
-                        enabled = editable,
-                        onClick = onEditCallLink
-                    )
-                }
-                Surface(
-                    shape = settingsItemShape(1, 2),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    SettingsEntryRow(
-                        iconRes = R.drawable.person_24px,
-                        title = stringResource(R.string.vk_account_title),
-                        subtitle = if (vkSessionActive) {
-                            vkDisplayName.ifBlank { stringResource(R.string.vk_account_status_active) }
-                        } else {
-                            stringResource(R.string.vk_account_status_required)
-                        },
-                        iconContainer = if (vkSessionActive) extended.successContainer
-                        else MaterialTheme.colorScheme.tertiaryContainer,
-                        iconTint = if (vkSessionActive) extended.onSuccessContainer
-                        else MaterialTheme.colorScheme.onTertiaryContainer,
-                        iconBitmap = vkAvatar,
-                        onClick = onOpenVkAccount
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                ConnectedChoiceRow(
+                    options = listOf(
+                        ChoiceOption(false, stringResource(R.string.vk_account_title)),
+                        ChoiceOption(true, stringResource(R.string.workspace_source_label))
+                    ),
+                    selected = usesWorkspace,
+                    onSelect = onWorkspace,
+                    enabled = editable
+                )
+                SettingsGroup {
+                    Surface(
+                        shape = settingsItemShape(0, if (usesWorkspace) 1 else 2),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        SettingsEntryRow(
+                            iconRes = R.drawable.link_24px,
+                            title = stringResource(if (usesWorkspace) R.string.workspace_call_link_label else R.string.call_link_label),
+                            trailingRes = if (editable) R.drawable.edit_24px else null,
+                            enabled = editable,
+                            onClick = onEditCallLink
+                        )
+                    }
+                    if (!usesWorkspace) Surface(
+                        shape = settingsItemShape(1, 2),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        SettingsEntryRow(
+                            iconRes = R.drawable.person_24px,
+                            title = stringResource(R.string.vk_account_title),
+                            subtitle = if (vkSessionActive) {
+                                vkDisplayName.ifBlank { stringResource(R.string.vk_account_status_active) }
+                            } else {
+                                stringResource(R.string.vk_account_status_required)
+                            },
+                            iconContainer = if (vkSessionActive) extended.successContainer
+                            else MaterialTheme.colorScheme.tertiaryContainer,
+                            iconTint = if (vkSessionActive) extended.onSuccessContainer
+                            else MaterialTheme.colorScheme.onTertiaryContainer,
+                            iconBitmap = vkAvatar,
+                            onClick = onOpenVkAccount
+                        )
+                    }
                 }
             }
         }

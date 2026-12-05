@@ -13,6 +13,8 @@ enum class ProxyPhase { Idle, Starting, Connecting, Connected, AuthRequired, Err
  */
 @Immutable
 data class ProxyStatus(
+    val captchaUrl: String = "",
+    val captchaId: Long = 0,
     val phase: ProxyPhase = ProxyPhase.Idle,
     val active: Int = 0,
     val total: Int = 0,

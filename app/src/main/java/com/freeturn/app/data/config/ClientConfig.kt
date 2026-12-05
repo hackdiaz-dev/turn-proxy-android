@@ -1,5 +1,12 @@
 package com.freeturn.app.data.config
 
+import java.net.URI
+
+internal fun isWorkspaceCallLink(link: String): Boolean = runCatching {
+    val uri = URI(link.trim())
+    uri.scheme == "https" && uri.host.equals("calls.myteam.mail.ru", ignoreCase = true)
+}.getOrDefault(false)
+
 data class ClientConfig(
     val serverAddress: String = "",
     val callLink: String = "",
@@ -28,8 +35,33 @@ data class ClientConfig(
     /** true - правила берутся из общего набора (AppPreferences.splitSharedFlow). */
     val splitTunnelShared: Boolean = false,
     val logsEnabled: Boolean = true,
-    val clientId: String = ""
+    val clientId: String = "",
+    // Empty in older profiles: infer the initial selection from the saved link.
+    val relaySource: String = "",
+    val otherRelayCallLink: String = ""
 ) {
+    val usesWorkspace: Boolean
+        get() = provider == Provider.RELAY && workspaceSelected
+
+    private val workspaceSelected: Boolean
+        get() = relaySource == "workspace" ||
+            (relaySource.isBlank() && isWorkspaceCallLink(callLink))
+
+    fun selectWorkspace(selected: Boolean): ClientConfig {
+        val source = if (selected) "workspace" else "vk"
+        return if (selected == workspaceSelected) copy(relaySource = source)
+        else copy(relaySource = source, callLink = otherRelayCallLink, otherRelayCallLink = callLink)
+    }
+
+    fun withCallLink(link: String): ClientConfig {
+        val trimmed = link.trim()
+        val target = if (trimmed.isBlank()) this else selectWorkspace(isWorkspaceCallLink(trimmed))
+        return target.copy(callLink = trimmed)
+    }
+
+    val requiresVkAccount: Boolean
+        get() = provider == Provider.RELAY && !usesWorkspace
+
     val wireGuardActive: Boolean
         get() = tunnelTransport == TunnelTransport.WIREGUARD && wireGuardConfig.isNotBlank()
 

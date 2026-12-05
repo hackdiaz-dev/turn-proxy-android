@@ -189,7 +189,9 @@
     <string name="server_address_label">turn-proxy server address</string>
     <string name="server_address_support">IP and port of turn-proxy on your VPS</string>
     <string name="call_link_label">Call link</string>
-    <string name="call_link_support">Calls -> Create -> Copy link (do not press \"End\")</string>
+    <string name="call_link_support">Paste a link to an active VK or VK WorkSpace call with guest access.</string>
+    <string name="workspace_call_link_label">VK WorkSpace call</string>
+    <string name="workspace_source_label">VK WorkSpace link</string>
     <string name="paste">Paste</string>
     <string name="local_listen_address">Local listen address</string>
     <string name="local_listen_support">Address where the client accepts traffic from WireGuard/XRay</string>
