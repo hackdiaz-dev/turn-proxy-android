@@ -57,6 +57,8 @@ internal object ServerJson {
         put("client", JSONObject().apply {
             put("serverAddress", p.client.serverAddress)
             put("callLink", p.client.callLink)
+            put("relaySource", p.client.relaySource)
+            put("otherRelayCallLink", p.client.otherRelayCallLink)
             put("provider", p.client.provider)
             put("threads", p.client.threads)
             put("streamsPerCred", p.client.streamsPerCred)
@@ -115,6 +117,8 @@ internal object ServerJson {
             client = ClientConfig(
                 serverAddress = cliO.optString("serverAddress"),
                 callLink = cliO.optString("callLink"),
+                relaySource = cliO.optString("relaySource").takeIf { it == "vk" || it == "workspace" }.orEmpty(),
+                otherRelayCallLink = cliO.optString("otherRelayCallLink"),
                 provider = cliO.optString("provider", Provider.RELAY).let {
                     if (it in Provider.VALUES) it else Provider.RELAY
                 },

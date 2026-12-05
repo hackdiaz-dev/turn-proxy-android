@@ -201,7 +201,9 @@
     <string name="server_address_support">IP и порт turn-proxy на вашем VPS</string>
     <string name="call_link_label">Ссылка на звонок</string>
     <string name="call_link_placeholder" translatable="false">https://site.ru/call/…</string>
-    <string name="call_link_support">Звонки -> Создать -> Скопировать ссылку (не нажимайте \"Завершить\")</string>
+    <string name="call_link_support">Вставьте ссылку на активный звонок VK или VK WorkSpace с гостевым доступом.</string>
+    <string name="workspace_call_link_label">Звонок VK WorkSpace</string>
+    <string name="workspace_source_label">Ссылка VK WorkSpace</string>
     <string name="paste">Вставить</string>
     <string name="local_listen_address">Локальный адрес прослушивания</string>
     <string name="local_listen_placeholder" translatable="false">127.0.0.1:9000</string>

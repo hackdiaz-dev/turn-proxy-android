@@ -117,9 +117,8 @@ fun ClientSetupScreen(
 
     fun persistFields() {
         clientEdit { current ->
-            current.copy(
+            current.withCallLink(callLink).copy(
                 serverAddress = serverAddress.trim(),
-                callLink        = callLink.trim(),
                 threads       = threads.roundToInt(),
                 streamsPerCred = streamsPerCred.roundToInt(),
                 localPort     = localPort.trim(),

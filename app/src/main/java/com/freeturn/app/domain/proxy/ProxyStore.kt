@@ -26,6 +26,11 @@ import java.util.concurrent.atomic.AtomicLong
  * поэтому пересоздание сервиса состояние не роняет.
  */
 class ProxyStore {
+    private val captchaSeq = AtomicLong(0)
+    fun setCaptcha(url: String) {
+        _status.update { it.copy(captchaUrl = url, captchaId = captchaSeq.incrementAndGet()) }
+    }
+
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 

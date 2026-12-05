@@ -113,7 +113,9 @@ class ServerConfigViewModel(
         }
     }
 
-    fun setActiveCallLink(link: String) = updateActiveClient { it.copy(callLink = link.trim()) }
+    fun setActiveCallLink(link: String) = updateActiveClient { it.withCallLink(link) }
+
+    fun setActiveWorkspace(selected: Boolean) = updateActiveClient { it.selectWorkspace(selected) }
 
     fun setActiveProvider(provider: String) = updateActiveClient { it.copy(provider = provider) }
 
