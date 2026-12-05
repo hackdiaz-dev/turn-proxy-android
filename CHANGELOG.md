@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.1.0](https://github.com/hackdiaz-dev/turn-proxy-android/compare/v6.0.0...v6.1.0) (2026-12-05)
+
+
+### Features
+
+* закрепить ядро FreeTurn на версии 5.1.0 ([2264860](https://github.com/hackdiaz-dev/turn-proxy-android/commit/22648607820333a05cb28336ce0dae597610c2b6))
+
 ## [6.0.0](https://github.com/hackdiaz-dev/turn-proxy-android/compare/v5.4.0...v6.0.0) (2026-12-02)
 
 
