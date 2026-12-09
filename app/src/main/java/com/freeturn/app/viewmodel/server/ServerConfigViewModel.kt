@@ -115,6 +115,23 @@ class ServerConfigViewModel(
 
     fun setActiveCallLink(link: String) = updateActiveClient { it.withCallLink(link) }
 
+    fun setWorkspaceCallLinks(id: String, links: List<String>) = updateServerClient(id) {
+        if (it.usesWorkspace) it.withWorkspaceCallLinks(links) else it
+    }
+
+    val vkMultiCallAccepted = prefs.vkMultiCallAccepted
+
+    fun setVkCallCount(id: String, count: Int, acknowledge: Boolean) {
+        viewModelScope.launch {
+            val bounded = count.coerceIn(1, ClientConfig.MAX_CALLS)
+            if (acknowledge) prefs.acceptVkMultiCall()
+            if (bounded > 1 && !prefs.vkMultiCallAccepted.first()) return@launch
+            prefs.updateServer(id) {
+                if (it.client.requiresVkAccount) it.copy(client = it.client.copy(vkCallCount = bounded)) else it
+            }
+        }
+    }
+
     fun setActiveWorkspace(selected: Boolean) = updateActiveClient { it.selectWorkspace(selected) }
 
     fun setActiveProvider(provider: String) = updateActiveClient { it.copy(provider = provider) }

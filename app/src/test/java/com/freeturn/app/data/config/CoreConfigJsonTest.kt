@@ -2,6 +2,7 @@ package com.freeturn.app.data.config
 
 import com.freeturn.app.data.server.ServerOpts
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -78,6 +79,27 @@ class CoreConfigJsonTest {
         assertTrue(lookalike.requiresVkAccount)
         assertEquals(Provider.RELAY, parse(lookalike)["provider"]!!.jsonPrimitive.content)
         assertEquals(Provider.DIRECT, parse(workspace.copy(provider = Provider.DIRECT))["provider"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun workspaceLinksSkipEmptySlotsAndStaySeparateFromVk() {
+        val first = "https://calls.myteam.mail.ru/join/First"
+        val second = "https://calls.myteam.mail.ru/join/Second"
+        val cfg = base.withWorkspaceCallLinks(listOf("", first, "", "$first?from=share", second))
+        fun links(config: ClientConfig) = parse(config)["vk"]!!.jsonObject["links"]!!
+            .jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(listOf(first, second), links(cfg))
+        assertEquals(listOf(base.callLink), links(cfg.selectWorkspace(false)))
+        assertEquals(listOf(first, second), links(cfg.selectWorkspace(false).selectWorkspace(true)))
+    }
+
+    @Test
+    fun workspaceQueryCannotAppendAnotherLinkToTheCoreInput() {
+        val first = "https://calls.myteam.mail.ru/join/First"
+        val second = "https://calls.myteam.mail.ru/join/Second"
+        val cfg = base.withWorkspaceCallLinks(listOf("$first?from=share,$second"))
+        val links = parse(cfg)["vk"]!!.jsonObject["links"]!!.jsonArray.map { it.jsonPrimitive.content }
+        assertEquals(listOf(first), links)
     }
 
     @Test

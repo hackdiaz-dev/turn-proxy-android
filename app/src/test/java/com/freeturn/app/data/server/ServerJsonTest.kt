@@ -35,6 +35,17 @@ class ServerJsonTest {
     }
 
     @Test
+    fun `workspace links and VK call count persist independently`() {
+        val links = (1..12).map { "https://calls.myteam.mail.ru/join/Call$it" }
+        val config = ClientConfig(vkCallCount = 4).withWorkspaceCallLinks(links)
+        val decoded = ServerJson.decodeList(ServerJson.encodeList(listOf(Server(name = "test", client = config))))
+            .single().client
+        assertEquals(links, decoded.relayCallLinks)
+        assertEquals(4, decoded.selectWorkspace(false).vkCallCount)
+        assertEquals(1, ServerJson.decodeList("""[{"id":"old","client":{}}]""").single().client.vkCallCount)
+    }
+
+    @Test
     fun `opts round trip keeps mode and arq`() {
         val srv = Server(
             name = "s",

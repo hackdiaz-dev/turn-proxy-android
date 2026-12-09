@@ -36,6 +36,9 @@ import com.freeturn.app.domain.proxy.ProxyStore
 import com.freeturn.app.domain.proxy.SocketProtector
 import com.freeturn.app.domain.proxy.Socks5Server
 import com.freeturn.app.domain.proxy.TunHandle
+import com.freeturn.app.domain.proxy.VkCallLinks
+import com.freeturn.app.domain.proxy.findPhysicalNetwork
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,6 +47,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
+import java.net.HttpURLConnection
 import org.koin.android.ext.android.inject
 
 /**
@@ -167,6 +171,7 @@ class ProxyService : VpnService() {
             val next = engine.newSession()
             session = next
             val fresh = intent?.action == ProxyActions.START
+            val allowVkCallCreation = fresh && intent.getBooleanExtra(ProxyActions.ALLOW_VK_CALL_CREATION, false)
             // Инстанс мог уже свернуть сессию (STOP при забинденном сервисе его не
             // уничтожает): для новой сессии он снова рабочий, флаг снимаем.
             stopping.set(false)
@@ -191,14 +196,14 @@ class ProxyService : VpnService() {
                 // Хвост прошлой сессии целиком: раньше снимался только tun, а её SOCKS5
                 // оставался на порту - новая падала бы с "Address already in use".
                 releaseSessionOf(next)
-                startSession(next, fresh)
+                startSession(next, fresh, allowVkCallCreation)
             }
         }
         return START_STICKY
     }
 
     /** [fresh] - команда пользователя; иначе это возврат сервиса после смерти процесса. */
-    private suspend fun startSession(session: Long, fresh: Boolean) {
+    private suspend fun startSession(session: Long, fresh: Boolean, allowVkCallCreation: Boolean) {
         // Один снимок профиля: раздельные чтения смешали бы peer одного сервера с obf другого.
         val server = prefs.activeServerFlow.first()
         val cfg = prefs.effectiveClient(server)
@@ -210,12 +215,14 @@ class ProxyService : VpnService() {
         val startReason = if (fresh) "команда START" else "возврат сервиса"
         log.add("Сессия $session: запуск ($startReason), pid=${android.os.Process.myPid()}")
 
-        if (cfg.serverAddress.isBlank() || (cfg.provider == Provider.RELAY && cfg.callLink.isBlank())) {
+        if (cfg.serverAddress.isBlank() || (cfg.usesWorkspace && cfg.relayCallLinks.isEmpty())) {
             fail(getString(R.string.proxy_error_not_configured))
             return
         }
 
-        val json = buildConfigJson(cfg, opts)
+        val links = resolveCallLinks(cfg, session, allowVkCallCreation) ?: return
+        if (!isCurrent(session)) return
+        val json = buildConfigJson(cfg, opts, links)
         if (!isCurrent(session)) return
         val argv = try {
             engine.configToArgs(json)
@@ -224,7 +231,8 @@ class ProxyService : VpnService() {
             fail(getString(R.string.proxy_error_config_rejected, e.detail()))
             return
         }
-        log.add("Команда: ${CoreCommand.redact(argv, prefs.privacyModeFlow.first())}")
+        val hideCallLinks = links.size > 1 || links != cfg.relayCallLinks
+        log.add("Команда: ${CoreCommand.redact(argv, prefs.privacyModeFlow.first(), hideCallLinks)}")
 
         if (!isCurrent(session)) return
 
@@ -329,10 +337,49 @@ class ProxyService : VpnService() {
         return true
     }
 
-    private suspend fun buildConfigJson(cfg: ClientConfig, opts: ServerOpts): String = cfg.toCoreJson(
+    private suspend fun resolveCallLinks(cfg: ClientConfig, session: Long, allowVkCallCreation: Boolean): List<String>? {
+        val saved = cfg.relayCallLinks
+        if (!cfg.requiresVkAccount || cfg.vkCallCount == 1 && saved.isNotEmpty()) return saved
+        if (!allowVkCallCreation || cfg.vkCallCount > 1 && !prefs.vkMultiCallAccepted.first()) {
+            if (isCurrent(session)) fail(getString(R.string.proxy_error_vk_call_confirmation))
+            return null
+        }
+        val cookies = engine.getVkCookies()
+        if (!isCurrent(session)) return null
+        val physicalNetwork = findPhysicalNetwork(this)
+        val creator = VkCallLinks(onRetry = { index, count ->
+            if (isCurrent(session)) log.add("VK: нет ссылки на звонок $index/$count, повтор через 500 мс", LogLevel.Warning)
+        }) { url ->
+            (physicalNetwork?.openConnection(url) ?: url.openConnection()) as HttpURLConnection
+        }
+        return try {
+            creator.create(cfg.vkCallCount, cookies) { isCurrent(session) }.also {
+                if (isCurrent(session)) log.add("VK: получено ссылок ${it.size}/${cfg.vkCallCount}, запускаем туннель")
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: VkCallLinks.Failure) {
+            if (isCurrent(session)) {
+                log.add("VK: получено ссылок ${e.created}/${e.requested}, ${e.stage}: ${e.reason}", LogLevel.Warning)
+                fail(getString(R.string.proxy_error_vk_create_calls))
+            }
+            null
+        } catch (_: Exception) {
+            // Connection exceptions can contain the request URL and VK token.
+            if (isCurrent(session)) fail(getString(R.string.proxy_error_vk_create_calls))
+            null
+        }
+    }
+
+    private suspend fun buildConfigJson(
+        cfg: ClientConfig,
+        opts: ServerOpts,
+        links: List<String>
+    ): String = cfg.toCoreJson(
         srv = opts,
         carrierDns = if (cfg.useCarrierDns) network.physicalDnsServers() else null,
         ownClientId = prefs.ownClientId(),
+        callLinks = links,
     )
 
     private fun onNetworkHandover() {

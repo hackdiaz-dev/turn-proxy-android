@@ -204,6 +204,12 @@
     <string name="call_link_support">Вставьте ссылку на активный звонок VK или VK WorkSpace с гостевым доступом.</string>
     <string name="workspace_call_link_label">Звонок VK WorkSpace</string>
     <string name="workspace_source_label">Ссылка VK WorkSpace</string>
+    <string name="call_count_format">Количество звонков: %1$d</string>
+    <string name="workspace_numbered_link">Ссылка на звонок %1$d</string>
+    <string name="workspace_link_invalid">Введите действительную ссылку VK WorkSpace, которая ещё не указана</string>
+    <string name="vk_multi_call_warning_title">Несколько звонков VK</string>
+    <string name="vk_multi_call_warning">VK может счесть создание нескольких звонков подозрительной активностью и ограничить аккаунт. Включайте эту возможность на свой страх и риск.</string>
+    <string name="vk_multi_call_accept">Включить</string>
     <string name="paste">Вставить</string>
     <string name="local_listen_address">Локальный адрес прослушивания</string>
     <string name="local_listen_placeholder" translatable="false">127.0.0.1:9000</string>
@@ -346,6 +352,8 @@
     <string name="notif_proxy_vpn_denied">Разрешение VPN не выдано - прокси не запущен</string>
     <string name="proxy_error_service">Не удалось запустить сервис: %1$s</string>
     <string name="proxy_error_not_configured">Не заполнены настройки подключения</string>
+    <string name="proxy_error_vk_call_confirmation">Для создания звонков VK запустите подключение вручную и при необходимости подтвердите предупреждение в настройках звонков</string>
+    <string name="proxy_error_vk_create_calls">Не удалось создать нужное количество звонков VK. Проверьте вход в аккаунт или уменьшите количество звонков.</string>
     <string name="proxy_error_config_rejected">Ядро отклонило конфигурацию: %1$s</string>
     <string name="proxy_error_core_start">Ядро не запустилось: %1$s</string>
     <string name="proxy_error_tunnel_config">Не удалось разобрать конфиг WireGuard: %1$s</string>

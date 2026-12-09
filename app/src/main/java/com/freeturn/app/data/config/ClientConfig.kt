@@ -7,6 +7,20 @@ internal fun isWorkspaceCallLink(link: String): Boolean = runCatching {
     uri.scheme == "https" && uri.host.equals("calls.myteam.mail.ru", ignoreCase = true)
 }.getOrDefault(false)
 
+private val workspaceJoinPath = Regex("/join/[A-Za-z0-9_-]+")
+
+internal fun workspaceCallKey(link: String): String? = runCatching {
+    val uri = URI(link.trim())
+    uri.path?.takeIf {
+        uri.scheme == "https" && uri.rawAuthority.equals("calls.myteam.mail.ru", ignoreCase = true) &&
+            workspaceJoinPath.matches(it)
+    }
+}.getOrNull()
+
+private fun normalizeWorkspaceLinks(links: List<String>): List<String> =
+    links.asSequence().mapNotNull(::workspaceCallKey).distinct().take(ClientConfig.MAX_CALLS)
+        .map { "https://calls.myteam.mail.ru$it" }.toList()
+
 data class ClientConfig(
     val serverAddress: String = "",
     val callLink: String = "",
@@ -38,7 +52,9 @@ data class ClientConfig(
     val clientId: String = "",
     // Empty in older profiles: infer the initial selection from the saved link.
     val relaySource: String = "",
-    val otherRelayCallLink: String = ""
+    val otherRelayCallLink: String = "",
+    val workspaceExtraLinks: List<String> = emptyList(),
+    val vkCallCount: Int = 1
 ) {
     val usesWorkspace: Boolean
         get() = provider == Provider.RELAY && workspaceSelected
@@ -59,6 +75,22 @@ data class ClientConfig(
         return target.copy(callLink = trimmed)
     }
 
+    val relayCallLinks: List<String>
+        get() = if (usesWorkspace) {
+            normalizeWorkspaceLinks(listOf(callLink) + workspaceExtraLinks)
+        } else {
+            listOfNotNull(callLink.trim().takeIf(String::isNotEmpty))
+        }
+
+    fun withWorkspaceCallLinks(links: List<String>): ClientConfig {
+        // The core uses only the invite path and splits its input on commas.
+        val clean = normalizeWorkspaceLinks(links)
+        return selectWorkspace(true).copy(
+            callLink = clean.firstOrNull().orEmpty(),
+            workspaceExtraLinks = clean.drop(1)
+        )
+    }
+
     val requiresVkAccount: Boolean
         get() = provider == Provider.RELAY && !usesWorkspace
 
@@ -66,6 +98,7 @@ data class ClientConfig(
         get() = tunnelTransport == TunnelTransport.WIREGUARD && wireGuardConfig.isNotBlank()
 
     companion object {
+        const val MAX_CALLS = 12
         const val DEFAULT_LOCAL_PORT = "127.0.0.1:9000"
         const val DEFAULT_THREADS = 12
         // Без реле нет лимитов на аллокацию: второй поток только делит очередь и добавляет handshake.
