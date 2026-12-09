@@ -50,6 +50,7 @@ class AppPreferences(context: Context) {
         val DYNAMIC_THEME = booleanPreferencesKey("dynamic_theme")
         val NERD_MODE = booleanPreferencesKey("nerd_mode")
         val PRIVACY_MODE = booleanPreferencesKey("privacy_mode")
+        private val VK_MULTI_CALL_ACCEPTED = booleanPreferencesKey("vk_multi_call_accepted")
         val SEASONAL_DECOR = booleanPreferencesKey("seasonal_decor")
         val TG_SUBSCRIBE_SHOWN = booleanPreferencesKey("tg_subscribe_shown")
         val SUPPRESS_UPDATE_PROMPT = booleanPreferencesKey("suppress_update_prompt")
@@ -198,6 +199,12 @@ class AppPreferences(context: Context) {
     val nerdModeFlow: Flow<Boolean> = prefFlow { prefs -> prefs[NERD_MODE] ?: true }
 
     val privacyModeFlow: Flow<Boolean> = prefFlow { prefs -> prefs[PRIVACY_MODE] ?: false }
+
+    val vkMultiCallAccepted: Flow<Boolean> = prefFlow { it[VK_MULTI_CALL_ACCEPTED] ?: false }
+
+    suspend fun acceptVkMultiCall() {
+        context.dataStore.edit { it[VK_MULTI_CALL_ACCEPTED] = true }
+    }
 
     // Сезонное оформление главного экрана. По умолчанию включено: это часть облика
     // приложения, а не сюрприз - выключают его те, кому мешает.

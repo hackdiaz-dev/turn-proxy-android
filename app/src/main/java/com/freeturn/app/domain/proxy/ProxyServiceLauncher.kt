@@ -7,7 +7,7 @@ import kotlinx.coroutines.Job
  * знает про Android-Service, конкретный Intent держит реализация в слое service.
  */
 interface ProxyServiceLauncher {
-    fun start(): Job
+    fun start(allowVkCallCreation: Boolean = false): Job
     fun stop(): Job
 
     fun restartIfRunning(): Job

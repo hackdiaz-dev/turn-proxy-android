@@ -24,4 +24,11 @@ class CoreCommandTest {
     fun keepsLineWithoutPrivacy() {
         assertEquals(argv, CoreCommand.redact(argv, privacy = false))
     }
+
+    @Test
+    fun hidesEveryMultiCallInviteEvenWithoutPrivacyMode() {
+        val args = "-peer 1.2.3.4:56000 -links https://call.example/join/first,https://call.example/join/second -n 3"
+        assertEquals("-peer 1.2.3.4:56000 -links •••••• -n 3",
+            CoreCommand.redact(args, privacy = false, hideCallLinks = true))
+    }
 }

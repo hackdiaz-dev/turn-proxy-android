@@ -13,6 +13,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +40,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
@@ -45,8 +50,10 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -67,6 +74,8 @@ import com.freeturn.app.ui.components.providerLabel
 import com.freeturn.app.ui.theme.LocalReducedMotion
 import com.freeturn.app.ui.util.HapticUtil
 import com.freeturn.app.data.config.Provider
+import com.freeturn.app.data.config.ClientConfig
+import com.freeturn.app.data.config.workspaceCallKey
 import com.freeturn.app.data.server.ServersSnapshot
 import com.freeturn.app.ui.components.ServerRow
 import com.freeturn.app.ui.components.SettingsGroup
@@ -76,6 +85,7 @@ import com.freeturn.app.ui.theme.extendedColorScheme
 import com.freeturn.app.ui.util.pasteFromClipboard
 import com.freeturn.app.ui.util.redact
 import com.freeturn.app.ui.theme.Spacing
+import kotlin.math.roundToInt
 
 @Composable
 internal fun ServersSheetContent(
@@ -87,16 +97,19 @@ internal fun ServersSheetContent(
     vkSessionActive: Boolean = false,
     vkDisplayName: String = "",
     vkAvatarPath: String = "",
+    vkMultiCallAccepted: Boolean = false,
     onApplyServer: (String) -> Unit = {},
     onOpenServerSettings: (String) -> Unit = {},
     onSaveCallLink: (String) -> Unit = {},
+    onSaveWorkspaceLinks: (String, List<String>) -> Unit = { _, _ -> },
+    onSaveVkCallCount: (String, Int, Boolean) -> Unit = { _, _, _ -> },
     onSetProvider: (String) -> Unit = {},
     onSetWorkspace: (Boolean) -> Unit = {},
     onOpenVkAccount: () -> Unit = {}
 ) {
     val active = snapshot.active
     val providerEditable = active != null && !providerLocked
-    var showCallLinkDialog by rememberSaveable { mutableStateOf(false) }
+    var showCallLinkDialog by rememberSaveable(active?.id, active?.client?.usesWorkspace) { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -144,16 +157,21 @@ internal fun ServersSheetContent(
         Spacer(Modifier.height(Spacing.lg))
 
         ProviderPicker(
+            profileId = active?.id,
             current = active?.client?.provider ?: Provider.RELAY,
             editable = providerEditable,
             showLockHint = active != null && providerLocked,
             usesWorkspace = active?.client?.usesWorkspace == true,
+            workspaceLinkCount = active?.client?.relayCallLinks?.size ?: 0,
+            vkCallCount = active?.client?.vkCallCount ?: 1,
+            vkMultiCallAccepted = vkMultiCallAccepted,
             vkSessionActive = vkSessionActive,
             vkDisplayName = vkDisplayName,
             vkAvatarPath = vkAvatarPath,
             onProvider = onSetProvider,
             onWorkspace = onSetWorkspace,
             onEditCallLink = { showCallLinkDialog = true },
+            onVkCallCount = { count, acknowledge -> active?.id?.let { onSaveVkCallCount(it, count, acknowledge) } },
             onOpenVkAccount = onOpenVkAccount,
             modifier = Modifier.padding(horizontal = Spacing.lg)
         )
@@ -200,28 +218,43 @@ internal fun ServersSheetContent(
         }
     }
 
-    if (showCallLinkDialog) {
-        CallLinkDialog(
-            initial = callLink,
-            onSave = { showCallLinkDialog = false; onSaveCallLink(it) },
-            onDismiss = { showCallLinkDialog = false }
-        )
+    if (showCallLinkDialog && !providerLocked && active != null) {
+        key(active.id, active.client.usesWorkspace) {
+            if (active.client.usesWorkspace) {
+                WorkspaceLinksDialog(
+                    initial = active.client.relayCallLinks,
+                    onSave = { links -> showCallLinkDialog = false; onSaveWorkspaceLinks(active.id, links) },
+                    onDismiss = { showCallLinkDialog = false }
+                )
+            } else {
+                CallLinkDialog(
+                    initial = callLink,
+                    onSave = { showCallLinkDialog = false; onSaveCallLink(it) },
+                    onDismiss = { showCallLinkDialog = false }
+                )
+            }
+        }
     }
 }
 
 /** Провайдер активного сервера, ссылка звонка и статус аккаунта VK (только relay). */
 @Composable
 private fun ProviderPicker(
+    profileId: String?,
     current: String,
     editable: Boolean,
     showLockHint: Boolean,
     usesWorkspace: Boolean,
+    workspaceLinkCount: Int,
+    vkCallCount: Int,
+    vkMultiCallAccepted: Boolean,
     vkSessionActive: Boolean,
     vkDisplayName: String,
     vkAvatarPath: String,
     onProvider: (String) -> Unit,
     onWorkspace: (Boolean) -> Unit,
     onEditCallLink: () -> Unit,
+    onVkCallCount: (Int, Boolean) -> Unit,
     onOpenVkAccount: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -263,6 +296,11 @@ private fun ProviderPicker(
                     onSelect = onWorkspace,
                     enabled = editable
                 )
+                if (!usesWorkspace) {
+                    key(profileId) {
+                        VkCallCountSetting(vkCallCount, editable, vkMultiCallAccepted, onVkCallCount)
+                    }
+                }
                 SettingsGroup {
                     Surface(
                         shape = settingsItemShape(0, if (usesWorkspace) 1 else 2),
@@ -272,6 +310,9 @@ private fun ProviderPicker(
                         SettingsEntryRow(
                             iconRes = R.drawable.link_24px,
                             title = stringResource(if (usesWorkspace) R.string.workspace_call_link_label else R.string.call_link_label),
+                            subtitle = if (usesWorkspace) {
+                                stringResource(R.string.call_count_format, workspaceLinkCount.coerceAtLeast(1))
+                            } else null,
                             trailingRes = if (editable) R.drawable.edit_24px else null,
                             enabled = editable,
                             onClick = onEditCallLink
@@ -302,6 +343,120 @@ private fun ProviderPicker(
             }
         }
     }
+}
+
+@Composable
+private fun CallCountSlider(count: Int, enabled: Boolean, onChange: (Int) -> Unit, onFinished: (() -> Unit)? = null) {
+    val state = rememberSliderState(
+        count.toFloat(),
+        ClientConfig.MAX_CALLS - 2,
+        1f..ClientConfig.MAX_CALLS.toFloat()
+    )
+    SideEffect { state.value = count.toFloat() }
+    Text(
+        stringResource(R.string.call_count_format, count),
+        style = MaterialTheme.typography.bodyMedium
+    )
+    Slider(
+        state = state,
+        onValueChange = { onChange(it.roundToInt()) },
+        onValueChangeFinished = onFinished,
+        enabled = enabled
+    )
+}
+
+@Composable
+private fun VkCallCountSetting(
+    saved: Int,
+    editable: Boolean,
+    acknowledged: Boolean,
+    onSave: (Int, Boolean) -> Unit
+) {
+    var count by rememberSaveable(saved) { mutableStateOf(saved) }
+    var showWarning by rememberSaveable { mutableStateOf(false) }
+    CallCountSlider(count, editable, onChange = { count = it }, onFinished = {
+        if (count != saved) {
+            if (count > 1 && !acknowledged) showWarning = true
+            else onSave(count, false)
+        }
+    })
+    if (showWarning && editable) {
+        val cancel = {
+            count = saved
+            showWarning = false
+        }
+        AlertDialog(
+            onDismissRequest = cancel,
+            title = { Text(stringResource(R.string.vk_multi_call_warning_title)) },
+            text = { Text(stringResource(R.string.vk_multi_call_warning)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showWarning = false
+                    onSave(count, true)
+                }) { Text(stringResource(R.string.vk_multi_call_accept)) }
+            },
+            dismissButton = { TextButton(onClick = cancel) { Text(stringResource(R.string.cancel)) } }
+        )
+    }
+}
+
+@Composable
+private fun WorkspaceLinksDialog(initial: List<String>, onSave: (List<String>) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var count by rememberSaveable { mutableStateOf(initial.size.coerceIn(1, ClientConfig.MAX_CALLS)) }
+    var links by rememberSaveable { mutableStateOf(ArrayList(initial.ifEmpty { listOf("") })) }
+    val filled = links.take(count).map(String::trim).filter(String::isNotEmpty)
+    val keys = filled.map(::workspaceCallKey)
+    val valid = keys.none { it == null } && keys.distinct().size == keys.size
+    fun updateLink(index: Int, value: String) {
+        links = ArrayList(links).apply { this[index] = value }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.workspace_call_link_label)) },
+        text = {
+            Column {
+                CallCountSlider(count, true, onChange = { target ->
+                    if (links.size < target) links = ArrayList(links + List(target - links.size) { "" })
+                    count = target
+                })
+                Column(
+                    modifier = Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    repeat(count) { index ->
+                        val link = links[index]
+                        val callKey = workspaceCallKey(link)
+                        val invalid = link.isNotBlank() && (callKey == null || keys.count { it == callKey } > 1)
+                        OutlinedTextField(
+                            value = link,
+                            onValueChange = { updateLink(index, it) },
+                            label = { Text(stringResource(R.string.workspace_numbered_link, index + 1)) },
+                            isError = invalid,
+                            supportingText = if (invalid) {
+                                { Text(stringResource(R.string.workspace_link_invalid)) }
+                            } else null,
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                            trailingIcon = {
+                                IconButton(onClick = { context.pasteFromClipboard()?.let { updateLink(index, it.trim()) } }) {
+                                    Icon(
+                                        painterResource(R.drawable.content_paste_24px),
+                                        contentDescription = stringResource(R.string.paste)
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(filled) }, enabled = valid) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
 }
 
 @Composable

@@ -126,7 +126,7 @@ class ProxyViewModel(
     val logs: StateFlow<List<LogEntry>> = log.lines
 
     fun start() {
-        launcher.start()
+        launcher.start(allowVkCallCreation = true)
     }
 
     fun stop() {

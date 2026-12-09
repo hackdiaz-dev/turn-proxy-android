@@ -31,11 +31,11 @@ class AndroidProxyServiceLauncher(
 
     @Volatile private var desired: Boolean? = null
 
-    override fun start(): Job {
+    override fun start(allowVkCallCreation: Boolean): Job {
         prefs.setProxyDesired(true)
         desired = true
         store.starting()
-        return dispatchScope.launch { sendStart() }
+        return dispatchScope.launch { sendStart(allowVkCallCreation) }
     }
 
     /**
@@ -63,9 +63,10 @@ class AndroidProxyServiceLauncher(
         sendStart()
     }
 
-    private fun sendStart() {
+    private fun sendStart(allowVkCallCreation: Boolean = false) {
         try {
             val intent = command(ProxyActions.START)
+                .putExtra(ProxyActions.ALLOW_VK_CALL_CREATION, allowVkCallCreation)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
             else context.startService(intent)
         } catch (e: Exception) {

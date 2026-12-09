@@ -81,6 +81,7 @@ fun HomeScreen(
     val season = rememberDecorSeason()
     val seasonalDecor by settingsViewModel.seasonalDecor.collectAsStateWithLifecycle()
     val serversSnapshot by serverConfigViewModel.serversSnapshot.collectAsStateWithLifecycle()
+    val vkMultiCallAccepted by serverConfigViewModel.vkMultiCallAccepted.collectAsStateWithLifecycle(false)
 
     RequestStartupPermissions(settingsViewModel)
 
@@ -155,6 +156,7 @@ fun HomeScreen(
                     vkSessionActive = vkAuth.sessionActive,
                     vkDisplayName = vkAuth.profile.displayName,
                     vkAvatarPath = vkAuth.profile.avatarPath,
+                    vkMultiCallAccepted = vkMultiCallAccepted,
                     onApplyServer = { id ->
                         serverConfigViewModel.applyServer(id)
                         scope.launch { sheetScaffoldState.bottomSheetState.partialExpand() }
@@ -165,6 +167,8 @@ fun HomeScreen(
                         onOpenServerSettings(id)
                     },
                     onSaveCallLink = { serverConfigViewModel.setActiveCallLink(it) },
+                    onSaveWorkspaceLinks = serverConfigViewModel::setWorkspaceCallLinks,
+                    onSaveVkCallCount = serverConfigViewModel::setVkCallCount,
                     onSetProvider = { serverConfigViewModel.setActiveProvider(it) },
                     onSetWorkspace = { serverConfigViewModel.setActiveWorkspace(it) },
                     onOpenVkAccount = {

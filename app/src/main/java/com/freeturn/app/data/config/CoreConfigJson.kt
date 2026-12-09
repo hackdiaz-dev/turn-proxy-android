@@ -109,6 +109,7 @@ fun ClientConfig.toCoreJson(
     srv: ServerOpts,
     carrierDns: String? = null,
     ownClientId: String = "",
+    callLinks: List<String> = relayCallLinks,
 ): String {
     val dnsServers = coreDnsServers { carrierDns }
 
@@ -142,7 +143,7 @@ fun ClientConfig.toCoreJson(
                 bond = if (tcpMode && bond) true else null,
             ),
             relay = CoreConfigJson.Relay(
-                links = listOf(callLink),
+                links = callLinks,
                 streamsPerCred = streamsPerCred.takeIf { it > 0 }
                     ?: ClientConfig.DEFAULT_STREAMS_PER_CRED,
                 platform = CoreConfigJson.PLATFORM_MOBILE,
