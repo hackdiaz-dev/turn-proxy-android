@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.0](https://github.com/hackdiaz-dev/turn-proxy-android/compare/v6.1.0...v6.2.0) (2026-12-09)
+
+
+### Features
+
+* add multi-call relay support on Android ([87c5784](https://github.com/hackdiaz-dev/turn-proxy-android/commit/87c5784a1c895e5b0cf7b68947a17cfc2675e521))
+
 ## [6.1.0](https://github.com/hackdiaz-dev/turn-proxy-android/compare/v6.0.0...v6.1.0) (2026-12-05)
 
 
