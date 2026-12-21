@@ -32,11 +32,13 @@ import com.freeturn.app.data.server.ServerOpts
 import com.freeturn.app.domain.proxy.LogLevel
 import com.freeturn.app.domain.proxy.ProxyEngine
 import com.freeturn.app.domain.proxy.ProxyLog
+import com.freeturn.app.domain.proxy.ProxyServiceLauncher
 import com.freeturn.app.domain.proxy.ProxyStore
 import com.freeturn.app.domain.proxy.SocketProtector
 import com.freeturn.app.domain.proxy.Socks5Server
 import com.freeturn.app.domain.proxy.TunHandle
 import com.freeturn.app.domain.proxy.VkCallLinks
+import com.freeturn.app.domain.proxy.automaticProviderForCurrentNetwork
 import com.freeturn.app.domain.proxy.findPhysicalNetwork
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -64,6 +66,7 @@ class ProxyService : VpnService() {
     private val engine: ProxyEngine by inject()
     private val store: ProxyStore by inject()
     private val log: ProxyLog by inject()
+    private val serviceLauncher: ProxyServiceLauncher by inject()
 
     private lateinit var scope: CoroutineScope
     private lateinit var notifier: ProxyNotifier
@@ -205,7 +208,16 @@ class ProxyService : VpnService() {
     /** [fresh] - команда пользователя; иначе это возврат сервиса после смерти процесса. */
     private suspend fun startSession(session: Long, fresh: Boolean, allowVkCallCreation: Boolean) {
         // Один снимок профиля: раздельные чтения смешали бы peer одного сервера с obf другого.
-        val server = prefs.activeServerFlow.first()
+        var server = prefs.activeServerFlow.first()
+        if (prefs.autoProviderFlow.first()) {
+            val selectedProvider = automaticProviderForCurrentNetwork(applicationContext)
+            if (server != null && server.client.provider != selectedProvider) {
+                prefs.updateActiveServer {
+                    it.copy(client = it.client.copy(provider = selectedProvider))
+                }
+                server = prefs.activeServerFlow.first()
+            }
+        }
         val cfg = prefs.effectiveClient(server)
         val opts = server?.opts ?: ServerOpts()
         if (!isCurrent(session)) return
@@ -386,9 +398,23 @@ class ProxyService : VpnService() {
         // stopping, а не только isRunning: остановка идёт в фоне, и ядро всё ещё живо -
         // без проверки рестарт поднимал бы сессию, которую сворачивают.
         if (stopping.get() || !engine.isRunning) return
-        val slept = (SystemClock.elapsedRealtime() - SystemClock.uptimeMillis() - sleptMillis) / 1000
-        log.add("Смена сети - переподключение (сон с прошлой проверки $slept c)")
-        withCoreDns { session, dns -> engine.reconnect(session, dns) }
+        scope.launch {
+            if (stopping.get() || !engine.isRunning) return@launch
+            if (prefs.autoProviderFlow.first()) {
+                val selectedProvider = automaticProviderForCurrentNetwork(applicationContext)
+                if (selectedProvider != provider) {
+                    prefs.updateActiveServer {
+                        it.copy(client = it.client.copy(provider = selectedProvider))
+                    }
+                    log.add("Auto: смена способа подключения на $selectedProvider")
+                    serviceLauncher.restartIfRunning()
+                    return@launch
+                }
+            }
+            val slept = (SystemClock.elapsedRealtime() - SystemClock.uptimeMillis() - sleptMillis) / 1000
+            log.add("Смена сети - переподключение (сон с прошлой проверки $slept c)")
+            withCoreDns { currentSession, dns -> engine.reconnect(currentSession, dns) }
+        }
     }
 
     private fun onDnsChanged() {

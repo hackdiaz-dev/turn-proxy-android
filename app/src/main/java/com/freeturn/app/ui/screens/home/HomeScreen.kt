@@ -5,6 +5,10 @@
 
 package com.freeturn.app.ui.screens.home
 
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -32,6 +36,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.freeturn.app.data.config.Provider
 import com.freeturn.app.data.config.SplitTunnelMode
 import com.freeturn.app.domain.proxy.ProxyPhase
+import com.freeturn.app.domain.proxy.automaticProviderForCurrentNetwork
 import com.freeturn.app.ui.components.SettingsContentMaxWidth
 import com.freeturn.app.ui.screens.splittunnel.SplitTunnelModal
 import com.freeturn.app.ui.screens.vkauth.VkAuthPromptBanner
@@ -81,7 +87,42 @@ fun HomeScreen(
     val season = rememberDecorSeason()
     val seasonalDecor by settingsViewModel.seasonalDecor.collectAsStateWithLifecycle()
     val serversSnapshot by serverConfigViewModel.serversSnapshot.collectAsStateWithLifecycle()
+    val autoProviderEnabled by serverConfigViewModel.autoProviderEnabled.collectAsStateWithLifecycle()
     val vkMultiCallAccepted by serverConfigViewModel.vkMultiCallAccepted.collectAsStateWithLifecycle(false)
+
+    DisposableEffect(context, autoProviderEnabled) {
+        if (!autoProviderEnabled) return@DisposableEffect onDispose {}
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+            ?: return@DisposableEffect onDispose {}
+        fun syncProvider() {
+            serverConfigViewModel.updateAutomaticProvider(
+                automaticProviderForCurrentNetwork(context)
+            )
+        }
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = syncProvider()
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) =
+                syncProvider()
+            override fun onLost(network: Network) = syncProvider()
+        }
+        syncProvider()
+        try {
+            connectivity.registerNetworkCallback(
+                NetworkRequest.Builder()
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                    .build(),
+                callback
+            )
+        } catch (_: Exception) {
+            // The foreground-service monitor continues to handle network switches while connected.
+        }
+        onDispose {
+            try {
+                connectivity.unregisterNetworkCallback(callback)
+            } catch (_: Exception) {}
+        }
+    }
 
     RequestStartupPermissions(settingsViewModel)
 
@@ -157,6 +198,7 @@ fun HomeScreen(
                     vkDisplayName = vkAuth.profile.displayName,
                     vkAvatarPath = vkAuth.profile.avatarPath,
                     vkMultiCallAccepted = vkMultiCallAccepted,
+                    autoProviderEnabled = autoProviderEnabled,
                     onApplyServer = { id ->
                         serverConfigViewModel.applyServer(id)
                         scope.launch { sheetScaffoldState.bottomSheetState.partialExpand() }
@@ -170,6 +212,11 @@ fun HomeScreen(
                     onSaveWorkspaceLinks = serverConfigViewModel::setWorkspaceCallLinks,
                     onSaveVkCallCount = serverConfigViewModel::setVkCallCount,
                     onSetProvider = { serverConfigViewModel.setActiveProvider(it) },
+                    onSetAutoProvider = {
+                        serverConfigViewModel.enableAutoProvider(
+                            automaticProviderForCurrentNetwork(context)
+                        )
+                    },
                     onSetWorkspace = { serverConfigViewModel.setActiveWorkspace(it) },
                     onOpenVkAccount = {
                         scope.launch { sheetScaffoldState.bottomSheetState.partialExpand() }
@@ -235,6 +282,7 @@ fun HomeScreen(
                             status = status,
                             traffic = traffic,
                             ping = ping,
+                            autoProvider = if (autoProviderEnabled) clientConfig.provider else null,
                             onPingClick = proxyViewModel::refreshPing,
                             onPingOutside = {
                                 scope.launch {

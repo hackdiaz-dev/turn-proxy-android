@@ -87,6 +87,8 @@ import com.freeturn.app.ui.util.redact
 import com.freeturn.app.ui.theme.Spacing
 import kotlin.math.roundToInt
 
+private const val AUTO_PROVIDER_OPTION = "auto"
+
 @Composable
 internal fun ServersSheetContent(
     snapshot: ServersSnapshot,
@@ -104,6 +106,8 @@ internal fun ServersSheetContent(
     onSaveWorkspaceLinks: (String, List<String>) -> Unit = { _, _ -> },
     onSaveVkCallCount: (String, Int, Boolean) -> Unit = { _, _, _ -> },
     onSetProvider: (String) -> Unit = {},
+    autoProviderEnabled: Boolean = false,
+    onSetAutoProvider: () -> Unit = {},
     onSetWorkspace: (Boolean) -> Unit = {},
     onOpenVkAccount: () -> Unit = {}
 ) {
@@ -159,6 +163,7 @@ internal fun ServersSheetContent(
         ProviderPicker(
             profileId = active?.id,
             current = active?.client?.provider ?: Provider.RELAY,
+            autoProviderEnabled = autoProviderEnabled,
             editable = providerEditable,
             showLockHint = active != null && providerLocked,
             usesWorkspace = active?.client?.usesWorkspace == true,
@@ -169,6 +174,7 @@ internal fun ServersSheetContent(
             vkDisplayName = vkDisplayName,
             vkAvatarPath = vkAvatarPath,
             onProvider = onSetProvider,
+            onAutoProvider = onSetAutoProvider,
             onWorkspace = onSetWorkspace,
             onEditCallLink = { showCallLinkDialog = true },
             onVkCallCount = { count, acknowledge -> active?.id?.let { onSaveVkCallCount(it, count, acknowledge) } },
@@ -242,6 +248,7 @@ internal fun ServersSheetContent(
 private fun ProviderPicker(
     profileId: String?,
     current: String,
+    autoProviderEnabled: Boolean,
     editable: Boolean,
     showLockHint: Boolean,
     usesWorkspace: Boolean,
@@ -252,6 +259,7 @@ private fun ProviderPicker(
     vkDisplayName: String,
     vkAvatarPath: String,
     onProvider: (String) -> Unit,
+    onAutoProvider: () -> Unit,
     onWorkspace: (Boolean) -> Unit,
     onEditCallLink: () -> Unit,
     onVkCallCount: (Int, Boolean) -> Unit,
@@ -264,8 +272,14 @@ private fun ProviderPicker(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         ConnectedChoiceRow(
             options = Provider.VALUES.map { ChoiceOption(it, providerLabel(it), providerIcon(it)) },
-            selected = current,
+            selected = if (autoProviderEnabled) "" else current,
             onSelect = onProvider,
+            enabled = editable
+        )
+        ConnectedChoiceRow(
+            options = listOf(ChoiceOption(AUTO_PROVIDER_OPTION, stringResource(R.string.provider_auto))),
+            selected = if (autoProviderEnabled) AUTO_PROVIDER_OPTION else "",
+            onSelect = { onAutoProvider() },
             enabled = editable
         )
         if (showLockHint) {
@@ -525,4 +539,3 @@ private fun CallLinkDialog(
         }
     )
 }
-

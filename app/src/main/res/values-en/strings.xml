@@ -215,6 +215,8 @@
     <string name="obf_timing_format">Pacing: %1$d ms</string>
     <string name="obf_timing_hint">Pause between packets on both sides. 20 ms matches a voice call; the higher it is, the lower the speed ceiling.</string>
     <string name="obf_none">Off</string>
+    <string name="provider_auto" translatable="false">Auto</string>
+    <string name="auto_route_selected">Auto: %1$s</string>
     <string name="provider_locked">Stop the connection to change the method or link</string>
     <string name="obf_key_empty_hint">Empty - the key will be generated on apply</string>
     <string name="obf_key_invalid_hint">Invalid format - 64 hex characters required</string>

@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.freeturn.app.R
+import com.freeturn.app.data.config.Provider
 import com.freeturn.app.domain.proxy.PingState
 import com.freeturn.app.domain.proxy.ProxyPhase
 import com.freeturn.app.domain.proxy.ProxyStatus
@@ -54,6 +55,7 @@ internal fun ConnectionStatsCard(
     status: ProxyStatus,
     traffic: TrafficStats,
     ping: PingState,
+    autoProvider: String?,
     onPingClick: () -> Unit,
     onPingOutside: () -> Unit,
     modifier: Modifier = Modifier,
@@ -117,6 +119,30 @@ internal fun ConnectionStatsCard(
                             } else {
                                 onPingClick()
                             }
+                        }
+                    }
+                    val autoRouteLabel = when (autoProvider) {
+                        Provider.RELAY -> R.string.provider_relay
+                        Provider.DIRECT -> R.string.provider_direct
+                        else -> null
+                    }
+                    if (autoRouteLabel != null) {
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.auto_route_selected,
+                                    stringResource(autoRouteLabel)
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.padding(
+                                    horizontal = Spacing.md,
+                                    vertical = Spacing.xxs
+                                )
+                            )
                         }
                     }
                     Text(

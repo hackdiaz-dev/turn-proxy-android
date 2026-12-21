@@ -234,6 +234,8 @@
     <string name="obf_rtpopus3" translatable="false">rtpopus3</string>
     <string name="provider_relay" translatable="false">Relay</string>
     <string name="provider_direct" translatable="false">Direct</string>
+    <string name="provider_auto" translatable="false">Auto</string>
+    <string name="auto_route_selected">Авто: %1$s</string>
     <string name="provider_locked">Остановите подключение, чтобы сменить способ или ссылку</string>
     <string name="obf_key_empty_hint">Пусто - ключ сгенерируется при применении</string>
     <string name="obf_key_invalid_hint">Неверный формат - нужны 64 hex-символа</string>
@@ -477,6 +479,7 @@
     <string name="split_tunnel_shared_users">Используют %1$d из %2$d профилей. Правки затронут их все</string>
     <string name="traffic_speed">↓ %1$s/с   ↑ %2$s/с</string>
     <string name="traffic_total">Принято %1$s · Отправлено %2$s</string>
+
     <string name="traffic_rate">%1$s/с</string>
     <string name="traffic_rx_cd">Приём: %1$s</string>
     <string name="traffic_tx_cd">Отдача: %1$s</string>
