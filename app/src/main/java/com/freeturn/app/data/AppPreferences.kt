@@ -72,6 +72,7 @@ class AppPreferences(context: Context) {
         val OWN_CLIENT_ID = stringPreferencesKey("own_client_id")
         val PROXY_DESIRED = booleanPreferencesKey("proxy_desired")
         val AUTO_CONNECT = booleanPreferencesKey("auto_connect")
+        private val AUTO_PROVIDER_MODE = booleanPreferencesKey("auto_provider_mode")
         val NOTIFICATION_SPEED = booleanPreferencesKey("notification_speed")
         val CLEAN_EXIT = booleanPreferencesKey("clean_exit")
         val REPORTED_PROCESS_EXITS = stringSetPreferencesKey("reported_process_exits")
@@ -247,6 +248,9 @@ class AppPreferences(context: Context) {
     // переживает и смерть процесса, и перезагрузку, поэтому без явного согласия открытие
     // приложения поднимало VPN, которого пользователь не просил (и отбирало tun у чужого).
     val autoConnectFlow: Flow<Boolean> = prefFlow { prefs -> prefs[AUTO_CONNECT] ?: false }
+
+    /** Режим выбора Relay/Direct по физическому типу сети. */
+    val autoProviderFlow: Flow<Boolean> = prefFlow { prefs -> prefs[AUTO_PROVIDER_MODE] ?: false }
 
     // Показ скорости и трафика в постоянном уведомлении. По умолчанию выключен:
     // без него сервис не опрашивает счётчики и не перерисовывает нотификацию каждые 2 с.
@@ -444,6 +448,10 @@ class AppPreferences(context: Context) {
 
     suspend fun setAutoConnect(enabled: Boolean) {
         context.dataStore.edit { it[AUTO_CONNECT] = enabled }
+    }
+
+    suspend fun setAutoProviderEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[AUTO_PROVIDER_MODE] = enabled }
     }
 
     suspend fun setNotificationSpeed(enabled: Boolean) {

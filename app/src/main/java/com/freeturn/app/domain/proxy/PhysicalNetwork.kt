@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import com.freeturn.app.data.config.Provider
 
 /**
  * Выбирает лучшую физическую (не VPN) сеть с выходом в интернет:
@@ -34,4 +35,20 @@ internal fun findPhysicalNetwork(context: Context): Network? {
     val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         ?: return null
     return findPhysicalNetwork(cm)
+}
+
+/** Auto: мобильная сеть использует Relay; Wi-Fi (и прочие сети) — Direct. */
+internal fun automaticProviderForTransports(wifi: Boolean, cellular: Boolean): String =
+    if (cellular && !wifi) Provider.RELAY else Provider.DIRECT
+
+/** Определяет провайдера по той же приоритетной физической сети, что использует сервис. */
+internal fun automaticProviderForCurrentNetwork(context: Context): String {
+    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        ?: return Provider.DIRECT
+    val network = findPhysicalNetwork(cm) ?: return Provider.DIRECT
+    val caps = cm.getNetworkCapabilities(network) ?: return Provider.DIRECT
+    return automaticProviderForTransports(
+        wifi = caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
+        cellular = caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+    )
 }

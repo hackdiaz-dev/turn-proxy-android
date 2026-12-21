@@ -47,6 +47,9 @@ class ServerConfigViewModel(
     val clientConfig: StateFlow<ClientConfig> = prefs.clientConfigFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ClientConfig())
 
+    val autoProviderEnabled: StateFlow<Boolean> = prefs.autoProviderFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     val proxyListen: StateFlow<String> = prefs.proxyListenFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "0.0.0.0:56000")
 
@@ -134,7 +137,30 @@ class ServerConfigViewModel(
 
     fun setActiveWorkspace(selected: Boolean) = updateActiveClient { it.selectWorkspace(selected) }
 
-    fun setActiveProvider(provider: String) = updateActiveClient { it.copy(provider = provider) }
+    fun setActiveProvider(provider: String) {
+        viewModelScope.launch {
+            prefs.setAutoProviderEnabled(false)
+            prefs.updateActiveServer { it.copy(client = it.client.copy(provider = provider)) }
+        }
+    }
+
+    fun enableAutoProvider(provider: String) {
+        viewModelScope.launch {
+            prefs.setAutoProviderEnabled(true)
+            prefs.updateActiveServer { it.copy(client = it.client.copy(provider = provider)) }
+        }
+    }
+
+    /** Network monitor callback; ignores late events after the user returns to manual mode. */
+    fun updateAutomaticProvider(provider: String) {
+        viewModelScope.launch {
+            if (!prefs.autoProviderFlow.first()) return@launch
+            prefs.updateActiveServer {
+                if (it.client.provider == provider) it
+                else it.copy(client = it.client.copy(provider = provider))
+            }
+        }
+    }
 
     fun setSplitTunnelMode(value: String) {
         viewModelScope.launch { prefs.setSplitTunnelRule(mode = value) }
