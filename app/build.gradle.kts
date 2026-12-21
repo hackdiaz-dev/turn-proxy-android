@@ -65,10 +65,10 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            resValue("string", "app_name", "FreeTurn Debug")
+            resValue("string", "app_name", "Free Turn VladStor")
         }
         release {
-            resValue("string", "app_name", "FreeTurn")
+            resValue("string", "app_name", "Free Turn VladStor")
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true

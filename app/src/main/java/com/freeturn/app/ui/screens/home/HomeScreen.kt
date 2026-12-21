@@ -282,6 +282,7 @@ fun HomeScreen(
                             status = status,
                             traffic = traffic,
                             ping = ping,
+                            autoProvider = if (autoProviderEnabled) clientConfig.provider else null,
                             onPingClick = proxyViewModel::refreshPing,
                             onPingOutside = {
                                 scope.launch {
