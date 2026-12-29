@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.4.0](https://github.com/hackdiaz-dev/turn-proxy-android/compare/v6.3.0...v6.4.0) (2026-12-29)
+
+
+### Features
+
+* encrypted backup to Google and Seedvault ([2e25c50](https://github.com/hackdiaz-dev/turn-proxy-android/commit/2e25c50680a861622e7800bd3769909b50cf40e7))
+
 ## [6.3.0](https://github.com/hackdiaz-dev/turn-proxy-android/compare/v6.2.0...v6.3.0) (2026-12-29)
 
 
