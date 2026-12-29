@@ -602,12 +602,14 @@
     <string name="app_section_backup">Backup</string>
     <string name="backup_export_title">Export settings</string>
     <string name="backup_export_desc">Profiles and settings to an encrypted file</string>
+    <string name="backup_export_vk_cookies_title">Export VK cookies</string>
+    <string name="backup_export_ssh_credentials_title">Export SSH credentials</string>
     <string name="backup_export_action">Export</string>
     <string name="backup_restore_title">Restore</string>
     <string name="backup_restore_action">Restore</string>
     <string name="backup_password_label">Password</string>
     <string name="backup_password_confirm_label">Repeat password</string>
-    <string name="backup_password_hint">Needed to restore on another device. It cannot be recovered.</string>
+    <string name="backup_password_hint">Needed to restore on another device. It cannot be recovered.\nWarning: do not share your backups with anyone.</string>
     <string name="backup_password_empty">Enter a password</string>
     <string name="backup_password_mismatch">Passwords do not match</string>
     <string name="backup_export_ok">Settings exported</string>

@@ -2,6 +2,7 @@ package com.freeturn.app.data.backup
 
 import com.freeturn.app.data.config.ThemeMode
 import com.freeturn.app.data.config.ClientId
+import com.freeturn.app.data.config.SshConfig
 import com.freeturn.app.data.server.Server
 import com.freeturn.app.data.server.ServerJson
 import org.json.JSONArray
@@ -27,12 +28,29 @@ data class BackupData(
     val splitSharedApps: String = "",
     val themeMode: String = ThemeMode.SYSTEM,
     val amoled: Boolean = false,
-    val notificationSpeed: Boolean = false
-)
+    val notificationSpeed: Boolean = false,
+    val vkCookies: String? = null
+) {
+    internal fun forExport(includeSshCredentials: Boolean, cookies: String?): BackupData = copy(
+        servers = servers.map { server ->
+            val ssh = server.ssh
+            val includePassword = includeSshCredentials && ssh.authType == SshConfig.AUTH_PASSWORD
+            server.copy(
+                ssh = ssh.copy(
+                    username = ssh.username.takeIf { includePassword }.orEmpty(),
+                    password = ssh.password.takeIf { includePassword }.orEmpty(),
+                    sshKey = "",
+                    sudoPassword = ""
+                )
+            )
+        },
+        vkCookies = cookies?.takeIf { it.isNotBlank() }
+    )
+}
 
 /** Сериализация [BackupData] в JSON (серверы - через тот же [ServerJson], что и в DataStore). */
 object SettingsBackup {
-    private const val FORMAT_VERSION = 4
+    private const val FORMAT_VERSION = 5
 
     fun encode(data: BackupData): String = JSONObject().apply {
         put("v", FORMAT_VERSION)
@@ -55,6 +73,7 @@ object SettingsBackup {
         put("themeMode", data.themeMode)
         put("amoled", data.amoled)
         put("notificationSpeed", data.notificationSpeed)
+        data.vkCookies?.let { put("vkCookies", it) }
     }.toString()
 
     fun decode(json: String): BackupData {
@@ -88,7 +107,8 @@ object SettingsBackup {
             splitSharedApps = o.optString("splitSharedApps"),
             themeMode = ThemeMode.normalize(o.optString("themeMode")),
             amoled = o.optBoolean("amoled", false),
-            notificationSpeed = o.optBoolean("notificationSpeed", false)
+            notificationSpeed = o.optBoolean("notificationSpeed", false),
+            vkCookies = (o.opt("vkCookies") as? String)?.takeIf { it.isNotBlank() }
         )
     }
 }

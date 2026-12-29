@@ -14,10 +14,12 @@ import kotlinx.coroutines.withContext
 class BackupManager(private val prefs: AppPreferences) {
 
     /** Сериализует и шифрует все настройки. Возвращает байты файла. */
-    suspend fun export(password: String): ByteArray = withContext(Dispatchers.Default) {
-        val payload = SettingsBackup.encode(prefs.exportData())
-        BackupCrypto.encrypt(payload.toByteArray(Charsets.UTF_8), password)
-    }
+    suspend fun export(password: String, includeSshCredentials: Boolean, vkCookies: String?): ByteArray =
+        withContext(Dispatchers.Default) {
+            val data = prefs.exportData().forExport(includeSshCredentials, vkCookies)
+            val payload = SettingsBackup.encode(data)
+            BackupCrypto.encrypt(payload.toByteArray(Charsets.UTF_8), password)
+        }
 
     /**
      * Расшифровка отделена от применения: [restore] затирает профиль, и до неё вызывающий

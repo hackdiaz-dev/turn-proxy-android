@@ -634,12 +634,14 @@
     <string name="app_section_backup">Резервная копия</string>
     <string name="backup_export_title">Экспорт настроек</string>
     <string name="backup_export_desc">Профили и настройки в зашифрованный файл</string>
+    <string name="backup_export_vk_cookies_title">Экспорт cookie VK</string>
+    <string name="backup_export_ssh_credentials_title">Экспорт учётных данных SSH</string>
     <string name="backup_export_action">Экспортировать</string>
     <string name="backup_restore_title">Восстановление</string>
     <string name="backup_restore_action">Восстановить</string>
     <string name="backup_password_label">Пароль</string>
     <string name="backup_password_confirm_label">Повторите пароль</string>
-    <string name="backup_password_hint">Понадобится при восстановлении на другом устройстве. Восстановить нельзя.</string>
+    <string name="backup_password_hint">Понадобится при восстановлении на другом устройстве. Восстановить нельзя.\nВнимание: никому не передавайте свои бэкапы.</string>
     <string name="backup_password_empty">Введите пароль</string>
     <string name="backup_password_mismatch">Пароли не совпадают</string>
     <string name="backup_export_ok">Настройки экспортированы</string>

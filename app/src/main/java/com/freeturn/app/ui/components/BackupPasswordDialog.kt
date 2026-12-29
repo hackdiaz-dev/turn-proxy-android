@@ -2,9 +2,11 @@ package com.freeturn.app.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedSecureTextField
@@ -16,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import com.freeturn.app.R
@@ -33,10 +36,11 @@ fun BackupPasswordDialog(
     requireConfirmation: Boolean,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
-    warning: String? = null
+    warning: String? = null,
+    options: @Composable () -> Unit = {}
 ) {
-    val passwordState = rememberTextFieldState()
-    val repeatState = rememberTextFieldState()
+    val passwordState = remember { TextFieldState() }
+    val repeatState = remember { TextFieldState() }
     var error by remember { mutableStateOf<String?>(null) }
     val emptyMsg = stringResource(R.string.backup_password_empty)
     val mismatchMsg = stringResource(R.string.backup_password_mismatch)
@@ -49,7 +53,10 @@ fun BackupPasswordDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
                 warning?.let {
                     Text(
                         it,
@@ -78,6 +85,7 @@ fun BackupPasswordDialog(
                         color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                options()
                 error?.let {
                     Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error,
                         style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
