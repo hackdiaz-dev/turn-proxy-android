@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.3.0](https://github.com/hackdiaz-dev/turn-proxy-android/compare/v6.2.0...v6.3.0) (2026-12-29)
+
+
+### Features
+
+* add optional VK cookies and SSH credentials to encrypted backups ([#49](https://github.com/hackdiaz-dev/turn-proxy-android/issues/49)) ([c2a1da5](https://github.com/hackdiaz-dev/turn-proxy-android/commit/c2a1da54bf128547e7f569940772d3ec64306663))
+
 ## [6.2.0](https://github.com/hackdiaz-dev/turn-proxy-android/compare/v6.1.0...v6.2.0) (2026-12-09)
 
 
