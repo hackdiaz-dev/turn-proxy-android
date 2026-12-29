@@ -49,10 +49,32 @@ class BackupViewModel(
     private val _events = Channel<BackupEvent>(Channel.BUFFERED)
     val events: Flow<BackupEvent> = _events.receiveAsFlow()
 
-    fun exportBackup(uri: Uri, password: String) {
+    private class PendingExport(
+        val password: String,
+        val includeVkCookies: Boolean,
+        val includeSshCredentials: Boolean
+    )
+
+    // Держим пароль в памяти до возврата из системного выбора файла.
+    private var pendingExport: PendingExport? = null
+
+    fun prepareExport(password: String, includeVkCookies: Boolean, includeSshCredentials: Boolean) {
+        pendingExport = PendingExport(password, includeVkCookies, includeSshCredentials)
+    }
+
+    fun finishExport(uri: Uri?) {
+        val export = pendingExport
+        pendingExport = null
+        if (uri == null) return
+        if (export == null) {
+            _events.trySend(BackupEvent.ExportFailed)
+            return
+        }
+
         viewModelScope.launch {
             val event = try {
-                val bytes = backupManager.export(password)
+                val vkCookies = if (export.includeVkCookies) engine.getVkCookies() else null
+                val bytes = backupManager.export(export.password, export.includeSshCredentials, vkCookies)
                 withContext(Dispatchers.IO) {
                     appContext.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
                         ?: throw IOException("no output stream")
@@ -77,6 +99,7 @@ class BackupViewModel(
 
                 val data = backupManager.decode(bytes, password)
                 proxyLauncher.stop()
+                data.vkCookies?.let { engine.setVkSession(it, "").getOrThrow() }
                 val count = backupManager.restore(data)
                 sshRepository.resetAll()
                 log.clearAll()

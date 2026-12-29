@@ -112,7 +112,6 @@ fun AppScreen(
     val appVersion = rememberAppVersion()
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
     var showExportDialog by rememberSaveable { mutableStateOf(false) }
-    var exportPassword by rememberSaveable { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
@@ -120,7 +119,7 @@ fun AppScreen(
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/octet-stream")
     ) { uri: Uri? ->
-        if (uri != null) backupViewModel.exportBackup(uri, exportPassword)
+        backupViewModel.finishExport(uri)
     }
 
     // Снекбар по результату экспорта/импорта.
@@ -310,17 +309,39 @@ fun AppScreen(
     }
 
     if (showExportDialog) {
+        var exportVkCookies by rememberSaveable { mutableStateOf(false) }
+        var exportSshCredentials by rememberSaveable { mutableStateOf(false) }
         BackupPasswordDialog(
             title = stringResource(R.string.backup_export_title),
             confirmLabel = stringResource(R.string.backup_export_action),
             requireConfirmation = true,
             onConfirm = { password ->
-                exportPassword = password
+                backupViewModel.prepareExport(password, exportVkCookies, exportSshCredentials)
                 showExportDialog = false
                 val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
                 exportLauncher.launch("freeturn-backup-$stamp.ftbackup")
             },
-            onDismiss = { showExportDialog = false }
+            onDismiss = { showExportDialog = false },
+            options = {
+                SettingsGroup {
+                    SettingsGroupItem(0, 2) {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.backup_export_vk_cookies_title),
+                            iconRes = R.drawable.vpn_key_24px,
+                            checked = exportVkCookies,
+                            onCheckedChange = { exportVkCookies = it }
+                        )
+                    }
+                    SettingsGroupItem(1, 2) {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.backup_export_ssh_credentials_title),
+                            iconRes = R.drawable.terminal_24px,
+                            checked = exportSshCredentials,
+                            onCheckedChange = { exportSshCredentials = it }
+                        )
+                    }
+                }
+            }
         )
     }
 }
