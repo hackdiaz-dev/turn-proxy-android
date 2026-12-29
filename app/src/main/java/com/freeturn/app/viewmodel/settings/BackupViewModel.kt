@@ -8,6 +8,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.freeturn.app.data.AppPreferences
 import com.freeturn.app.data.backup.BackupCrypto
+import com.freeturn.app.data.backup.BackupData
+import com.freeturn.app.data.backup.CloudBackupStore
 import com.freeturn.app.domain.backup.BackupManager
 import com.freeturn.app.domain.proxy.ProxyEngine
 import com.freeturn.app.domain.proxy.ProxyLog
@@ -18,6 +20,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,9 +33,13 @@ enum class RestoreFailReason { BAD_PASSWORD, BAD_FILE, IO }
 sealed interface BackupEvent {
     data object ExportSuccess : BackupEvent
     data object ExportFailed : BackupEvent
+    data object CloudBackupFailed : BackupEvent
     data class RestoreSuccess(val count: Int) : BackupEvent
     data class RestoreFailed(val reason: RestoreFailReason) : BackupEvent
 }
+
+/** Ход восстановления из Google/Seedvault; ошибка показывается в самом диалоге. */
+data class CloudRestoreState(val busy: Boolean = false, val error: RestoreFailReason? = null)
 
 /** Профиль целиком: экспорт/восстановление зашифрованного бэкапа и полный сброс. */
 class BackupViewModel(
@@ -40,6 +49,7 @@ class BackupViewModel(
     private val verifier: VkVerifier,
     private val sshRepository: SshRepository,
     private val backupManager: BackupManager,
+    private val cloudStore: CloudBackupStore,
     private val log: ProxyLog,
     context: Context
 ) : ViewModel() {
@@ -48,6 +58,12 @@ class BackupViewModel(
 
     private val _events = Channel<BackupEvent>(Channel.BUFFERED)
     val events: Flow<BackupEvent> = _events.receiveAsFlow()
+
+    val cloudBackupEnabled: StateFlow<Boolean> = cloudStore.enabled
+    val restorePending: StateFlow<Boolean> = cloudStore.restorePending
+
+    private val _cloudRestore = MutableStateFlow(CloudRestoreState())
+    val cloudRestore: StateFlow<CloudRestoreState> = _cloudRestore.asStateFlow()
 
     private class PendingExport(
         val password: String,
@@ -97,13 +113,7 @@ class BackupViewModel(
                         ?: throw IOException("no input stream")
                 }
 
-                val data = backupManager.decode(bytes, password)
-                proxyLauncher.stop()
-                data.vkCookies?.let { engine.setVkSession(it, "").getOrThrow() }
-                val count = backupManager.restore(data)
-                sshRepository.resetAll()
-                log.clearAll()
-                BackupEvent.RestoreSuccess(count)
+                BackupEvent.RestoreSuccess(applyBackup(backupManager.decode(bytes, password)))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: BackupCrypto.BadPasswordException) {
@@ -115,6 +125,70 @@ class BackupViewModel(
             }
             _events.send(event)
         }
+    }
+
+    private suspend fun applyBackup(data: BackupData): Int {
+        proxyLauncher.stop()
+        data.vkCookies?.let { engine.setVkSession(it, "").getOrThrow() }
+        val count = backupManager.restore(data)
+        sshRepository.resetAll()
+        log.clearAll()
+        return count
+    }
+
+    fun enableCloudBackup(password: String, includeVkCookies: Boolean, includeSshCredentials: Boolean) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.Default) {
+                    cloudStore.enable(password, includeVkCookies, includeSshCredentials)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _events.send(BackupEvent.CloudBackupFailed)
+            }
+        }
+    }
+
+    fun disableCloudBackup() = cloudStore.disable()
+
+    fun restoreCloudBackup(password: String) {
+        if (_cloudRestore.value.busy) return
+        _cloudRestore.value = CloudRestoreState(busy = true)
+        viewModelScope.launch {
+            val failure = try {
+                val bytes = withContext(Dispatchers.IO) { cloudStore.readPending() }
+                val data = backupManager.decode(bytes, password)
+                val count = applyBackup(data)
+                // Копия есть только у тех, кто включал бэкап: продолжаем с тем же паролем
+                // и тем же составом, что был в копии.
+                withContext(Dispatchers.Default) {
+                    cloudStore.enable(
+                        password,
+                        includeVkCookies = data.vkCookies != null,
+                        includeSshCredentials = data.servers.any { it.ssh.password.isNotEmpty() }
+                    )
+                }
+                _events.send(BackupEvent.RestoreSuccess(count))
+                cloudStore.discardPending()
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: BackupCrypto.BadPasswordException) {
+                RestoreFailReason.BAD_PASSWORD
+            } catch (_: BackupCrypto.FormatException) {
+                RestoreFailReason.BAD_FILE
+            } catch (_: Exception) {
+                RestoreFailReason.IO
+            }
+            _cloudRestore.value = CloudRestoreState(error = failure)
+        }
+    }
+
+    fun declineCloudBackup() {
+        if (_cloudRestore.value.busy) return
+        cloudStore.discardPending()
+        _cloudRestore.value = CloudRestoreState()
     }
 
     fun resetAllSettings() {
@@ -129,6 +203,8 @@ class BackupViewModel(
                 }
             }
             prefs.resetAll()
+            cloudStore.disable()
+            cloudStore.discardPending()
             sshRepository.resetAll()
             log.clearAll()
 

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Что уходит в бэкап, решает ProfileBackupAgent; правила ниже действуют при восстановлении. -->
 <!-- Используется на API < 31. На API 31+ применяется data_extraction_rules.xml -->
 <full-backup-content>
     <!-- DataStore хранит профили с SSH-секретами в открытом виде - не бэкапим.

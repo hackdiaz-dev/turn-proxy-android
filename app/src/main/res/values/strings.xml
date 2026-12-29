@@ -651,6 +651,16 @@
     <string name="backup_restore_fail">Не удалось восстановить</string>
     <string name="backup_restore_bad_password">Неверный пароль</string>
     <string name="backup_restore_bad_file">Неверный формат файла</string>
+    <string name="cloud_backup_title">Бэкап в Google и Seedvault</string>
+    <string name="cloud_backup_desc">Зашифрованная паролем копия в системном бэкапе Android</string>
+    <string name="cloud_backup_enable">Включить</string>
+    <string name="cloud_backup_enable_fail">Не удалось включить бэкап</string>
+    <string name="cloud_backup_warning">Копия уйдёт при следующем системном резервном копировании. Приватные SSH-ключи в неё не входят. Чтобы сменить пароль, выключите и включите снова.</string>
+    <string name="cloud_restore_title">Найден бэкап</string>
+    <string name="cloud_restore_message">Система вернула копию настроек из Google или Seedvault. Введите пароль бэкапа. Текущие серверы и настройки будут заменены, бэкап останется включённым с этим паролем.</string>
+    <string name="cloud_restore_decline">Отказаться от бэкапа</string>
+    <string name="cloud_restore_decline_title">Отказаться от бэкапа?</string>
+    <string name="cloud_restore_decline_message">Восстановленная копия будет удалена с этого устройства.</string>
 
     <!-- О проекте -->
     <string name="settings_about">О проекте</string>
