@@ -112,6 +112,8 @@ fun AppScreen(
     val appVersion = rememberAppVersion()
     var showResetDialog by rememberSaveable { mutableStateOf(false) }
     var showExportDialog by rememberSaveable { mutableStateOf(false) }
+    var showCloudDialog by rememberSaveable { mutableStateOf(false) }
+    val cloudBackupEnabled by backupViewModel.cloudBackupEnabled.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
@@ -262,7 +264,7 @@ fun AppScreen(
 
                 SectionLabel(stringResource(R.string.app_section_backup))
                 SettingsGroup {
-                    SettingsGroupItem(0, 1) {
+                    SettingsGroupItem(0, 2) {
                         SettingsEntryRow(
                             iconRes = R.drawable.cloud_download_24px,
                             title = stringResource(R.string.backup_export_title),
@@ -270,6 +272,18 @@ fun AppScreen(
                             onClick = {
                                 HapticUtil.perform(context, HapticUtil.Pattern.CLICK)
                                 showExportDialog = true
+                            }
+                        )
+                    }
+                    SettingsGroupItem(1, 2) {
+                        SettingsSwitchRow(
+                            title = stringResource(R.string.cloud_backup_title),
+                            subtitle = stringResource(R.string.cloud_backup_desc),
+                            iconRes = R.drawable.cloud_download_24px,
+                            checked = cloudBackupEnabled,
+                            onCheckedChange = { enable ->
+                                if (enable) showCloudDialog = true
+                                else backupViewModel.disableCloudBackup()
                             }
                         )
                     }
@@ -323,26 +337,66 @@ fun AppScreen(
             },
             onDismiss = { showExportDialog = false },
             options = {
-                SettingsGroup {
-                    SettingsGroupItem(0, 2) {
-                        SettingsSwitchRow(
-                            title = stringResource(R.string.backup_export_vk_cookies_title),
-                            iconRes = R.drawable.vpn_key_24px,
-                            checked = exportVkCookies,
-                            onCheckedChange = { exportVkCookies = it }
-                        )
-                    }
-                    SettingsGroupItem(1, 2) {
-                        SettingsSwitchRow(
-                            title = stringResource(R.string.backup_export_ssh_credentials_title),
-                            iconRes = R.drawable.terminal_24px,
-                            checked = exportSshCredentials,
-                            onCheckedChange = { exportSshCredentials = it }
-                        )
-                    }
-                }
+                BackupOptions(
+                    vkCookies = exportVkCookies,
+                    onVkCookiesChange = { exportVkCookies = it },
+                    sshCredentials = exportSshCredentials,
+                    onSshCredentialsChange = { exportSshCredentials = it }
+                )
             }
         )
+    }
+
+    if (showCloudDialog) {
+        var cloudVkCookies by rememberSaveable { mutableStateOf(false) }
+        var cloudSshCredentials by rememberSaveable { mutableStateOf(false) }
+        BackupPasswordDialog(
+            title = stringResource(R.string.cloud_backup_title),
+            confirmLabel = stringResource(R.string.cloud_backup_enable),
+            requireConfirmation = true,
+            warning = stringResource(R.string.cloud_backup_warning),
+            onConfirm = { password ->
+                showCloudDialog = false
+                backupViewModel.enableCloudBackup(password, cloudVkCookies, cloudSshCredentials)
+            },
+            onDismiss = { showCloudDialog = false },
+            options = {
+                BackupOptions(
+                    vkCookies = cloudVkCookies,
+                    onVkCookiesChange = { cloudVkCookies = it },
+                    sshCredentials = cloudSshCredentials,
+                    onSshCredentialsChange = { cloudSshCredentials = it }
+                )
+            }
+        )
+    }
+}
+
+/** Что дополнительно положить в бэкап: общее для экспорта в файл и системного бэкапа. */
+@Composable
+private fun BackupOptions(
+    vkCookies: Boolean,
+    onVkCookiesChange: (Boolean) -> Unit,
+    sshCredentials: Boolean,
+    onSshCredentialsChange: (Boolean) -> Unit
+) {
+    SettingsGroup {
+        SettingsGroupItem(0, 2) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.backup_export_vk_cookies_title),
+                iconRes = R.drawable.vpn_key_24px,
+                checked = vkCookies,
+                onCheckedChange = onVkCookiesChange
+            )
+        }
+        SettingsGroupItem(1, 2) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.backup_export_ssh_credentials_title),
+                iconRes = R.drawable.terminal_24px,
+                checked = sshCredentials,
+                onCheckedChange = onSshCredentialsChange
+            )
+        }
     }
 }
 
@@ -351,6 +405,7 @@ internal fun backupEventMessage(context: Context, event: BackupEvent): String =
     when (event) {
         BackupEvent.ExportSuccess -> context.getString(R.string.backup_export_ok)
         BackupEvent.ExportFailed -> context.getString(R.string.backup_export_fail)
+        BackupEvent.CloudBackupFailed -> context.getString(R.string.cloud_backup_enable_fail)
         is BackupEvent.RestoreSuccess -> context.getString(R.string.backup_restore_ok, event.count)
         is BackupEvent.RestoreFailed -> when (event.reason) {
             RestoreFailReason.BAD_PASSWORD -> context.getString(R.string.backup_restore_bad_password)

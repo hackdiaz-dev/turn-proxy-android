@@ -30,21 +30,29 @@ object BackupCrypto {
     /** Файл не является бэкапом FreeTurn / повреждён. */
     class FormatException(message: String) : Exception(message)
 
-    fun encrypt(plaintext: ByteArray, password: String): ByteArray {
-        val rnd = SecureRandom()
-        val salt = ByteArray(SALT_LEN).also { rnd.nextBytes(it) }
-        val iv = ByteArray(IV_LEN).also { rnd.nextBytes(it) }
+    /** Ключ, выведенный из пароля: шифровать можно, не храня сам пароль. */
+    class Key(val salt: ByteArray, val iterations: Int, val bytes: ByteArray)
+
+    fun newKey(password: String): Key {
+        val salt = ByteArray(SALT_LEN).also { SecureRandom().nextBytes(it) }
+        return Key(salt, ITERATIONS, deriveKey(password, salt, ITERATIONS))
+    }
+
+    fun encrypt(plaintext: ByteArray, password: String): ByteArray =
+        encrypt(plaintext, newKey(password))
+
+    fun encrypt(plaintext: ByteArray, key: Key): ByteArray {
+        val iv = ByteArray(IV_LEN).also { SecureRandom().nextBytes(it) }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply {
-            init(Cipher.ENCRYPT_MODE, SecretKeySpec(deriveKey(password, salt, ITERATIONS), "AES"),
-                GCMParameterSpec(TAG_BITS, iv))
+            init(Cipher.ENCRYPT_MODE, SecretKeySpec(key.bytes, "AES"), GCMParameterSpec(TAG_BITS, iv))
         }
         val ct = cipher.doFinal(plaintext)
         return JSONObject().apply {
             put("magic", MAGIC)
             put("v", VERSION)
             put("kdf", "pbkdf2-sha256")
-            put("iter", ITERATIONS)
-            put("salt", b64(salt))
+            put("iter", key.iterations)
+            put("salt", b64(key.salt))
             put("iv", b64(iv))
             put("ct", b64(ct))
         }.toString().toByteArray(Charsets.UTF_8)

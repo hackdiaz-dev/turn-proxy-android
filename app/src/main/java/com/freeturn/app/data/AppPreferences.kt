@@ -20,6 +20,7 @@ import com.freeturn.app.data.server.ServerOpts
 import com.freeturn.app.data.server.ServersSnapshot
 import com.freeturn.app.domain.proxy.VkAccountProfile
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
@@ -90,7 +91,8 @@ class AppPreferences(context: Context) {
         CoroutineScope(Dispatchers.IO.limitedParallelism(1) + SupervisorJob())
 
     // Снимаем старую метку до записи состояния новой сессии, ровно один раз за процесс.
-    private val previousUncleanExit = desiredScope.async {
+    // LAZY: экземпляр из бэкап-агента не должен сбрасывать метку прошлой сессии.
+    private val previousUncleanExit = desiredScope.async(start = CoroutineStart.LAZY) {
         var unclean = false
         context.dataStore.edit { prefs ->
             unclean = prefs[CLEAN_EXIT] == false

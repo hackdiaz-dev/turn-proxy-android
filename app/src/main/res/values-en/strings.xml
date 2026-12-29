@@ -619,6 +619,16 @@
     <string name="backup_restore_fail">Could not restore</string>
     <string name="backup_restore_bad_password">Wrong password</string>
     <string name="backup_restore_bad_file">Invalid file format</string>
+    <string name="cloud_backup_title">Google and Seedvault backup</string>
+    <string name="cloud_backup_desc">Password-encrypted copy in the Android system backup</string>
+    <string name="cloud_backup_enable">Enable</string>
+    <string name="cloud_backup_enable_fail">Could not enable backup</string>
+    <string name="cloud_backup_warning">The copy is sent during the next system backup. Private SSH keys are not included. To change the password, turn this off and on again.</string>
+    <string name="cloud_restore_title">Backup found</string>
+    <string name="cloud_restore_message">The system returned a settings copy from Google or Seedvault. Enter the backup password. Current servers and settings will be replaced, and backup stays enabled with this password.</string>
+    <string name="cloud_restore_decline">Discard backup</string>
+    <string name="cloud_restore_decline_title">Discard backup?</string>
+    <string name="cloud_restore_decline_message">The restored copy will be deleted from this device.</string>
 
     <!-- О проекте -->
     <string name="settings_about">About</string>

@@ -87,6 +87,9 @@ fun AppNavigation(
         return
     }
 
+    // Копия из Google/Seedvault ждёт пароля: до решения остальной UI не строим.
+    if (cloudRestoreGate()) return
+
     val status by proxyViewModel.status.collectAsStateWithLifecycle()
     val vkAuth by vkAuthViewModel.state.collectAsStateWithLifecycle()
     val initialTgSubscribeShown by settingsViewModel.initialTgSubscribeShown.collectAsStateWithLifecycle()

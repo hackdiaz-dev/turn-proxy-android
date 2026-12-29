@@ -16,10 +16,19 @@ class BackupManager(private val prefs: AppPreferences) {
     /** Сериализует и шифрует все настройки. Возвращает байты файла. */
     suspend fun export(password: String, includeSshCredentials: Boolean, vkCookies: String?): ByteArray =
         withContext(Dispatchers.Default) {
-            val data = prefs.exportData().forExport(includeSshCredentials, vkCookies)
-            val payload = SettingsBackup.encode(data)
-            BackupCrypto.encrypt(payload.toByteArray(Charsets.UTF_8), password)
+            BackupCrypto.encrypt(payload(includeSshCredentials, vkCookies), password)
         }
+
+    /** То же для системного бэкапа: пароля там нет, только выведенный из него ключ. */
+    suspend fun export(key: BackupCrypto.Key, includeSshCredentials: Boolean, vkCookies: String?): ByteArray =
+        withContext(Dispatchers.Default) {
+            BackupCrypto.encrypt(payload(includeSshCredentials, vkCookies), key)
+        }
+
+    private suspend fun payload(includeSshCredentials: Boolean, vkCookies: String?): ByteArray {
+        val data = prefs.exportData().forExport(includeSshCredentials, vkCookies)
+        return SettingsBackup.encode(data).toByteArray(Charsets.UTF_8)
+    }
 
     /**
      * Расшифровка отделена от применения: [restore] затирает профиль, и до неё вызывающий
